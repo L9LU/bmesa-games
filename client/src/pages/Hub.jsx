@@ -317,6 +317,7 @@ function League({ hub, ev }) {
   const { table, complete } = hub.league;
   const final = hub.fixtures.find((f) => f.event_id === ev.id && f.round === 'Final');
   const done = final?.status === 'finished' && final.home_score != null;
+  const pens = done && final.home_pens != null;
   return (
     <div className="league-row">
       <section className="card flush">
@@ -325,7 +326,7 @@ function League({ hub, ev }) {
           <table className="t league-t">
             <thead><tr><th>#</th><th>Team</th><th className="r">P</th><th className="r">W</th><th className="r">D</th><th className="r">L</th><th className="r">GF</th><th className="r">GA</th><th className="r">GD</th><th className="r">Pts</th></tr></thead>
             <tbody>{table.map((r, i) => (
-              <tr key={r.team_id} className={i < 2 ? 'qualify' : ''}>
+              <tr key={r.team_id} className={i < 2 ? 'qualify' : i === 2 ? 'bronze' : ''}>
                 <td className="num">{r.rank}</td><td><b><TeamName team={hub.teams.find((t) => t.id === r.team_id)} /></b></td>
                 <td className="r num">{r.p}</td><td className="r num">{r.w}</td><td className="r num">{r.d}</td><td className="r num">{r.l}</td>
                 <td className="r num">{r.gf}</td><td className="r num">{r.ga}</td><td className="r num">{r.gd > 0 ? '+' : ''}{r.gd}</td><td className="r num"><b>{r.pts}</b></td>
@@ -333,7 +334,7 @@ function League({ hub, ev }) {
             ))}</tbody>
           </table>
         </div>
-        <p className="small muted league-note">3 points for a win, 1 for a draw. Level on points: goal difference, then goals scored, then head to head.
+        <p className="small muted league-note">3 points for a win, 1 for a draw. Level on points: goal difference, then goals scored, then head to head. 3rd place takes bronze. A drawn final goes straight to penalties.
           {complete && table.some((r) => r.tied) && ' Some teams are level on every tiebreaker, so the organisers will decide.'}</p>
       </section>
       {final && (
@@ -341,10 +342,11 @@ function League({ hub, ev }) {
           <h2>Final</h2>
           <div className="tie">
             {['home', 'away'].map((s) => {
-              const mine = final[`${s}_score`], theirs = final[`${s === 'home' ? 'away' : 'home'}_score`];
-              return <div key={s} className={`tie-row ${done && mine > theirs ? 'win' : ''}`}><TeamName team={teamSide(final, s, hub.teams)} /><b className="num">{done ? mine : ''}</b></div>;
+              const o = s === 'home' ? 'away' : 'home';
+              const won = done && (final[`${s}_score`] > final[`${o}_score`] || (pens && final[`${s}_pens`] > final[`${o}_pens`]));
+              return <div key={s} className={`tie-row ${won ? 'win' : ''}`}><TeamName team={teamSide(final, s, hub.teams)} /><b className="num">{done ? final[`${s}_score`] : ''}{pens && ` (${final[`${s}_pens`]})`}</b></div>;
             })}
-            <div className="tie-foot">{fmtShort(final.starts_at)}{final.notes && ` · ${final.notes}`}</div>
+            <div className="tie-foot">{fmtShort(final.starts_at)}{pens && ' · decided on penalties'}{final.notes && ` · ${final.notes}`}</div>
           </div>
         </section>
       )}

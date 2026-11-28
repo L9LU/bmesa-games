@@ -117,6 +117,10 @@ function FixtureEditor({ hub, f, onClose, onDone }) {
           <div className="grid g2" style={{ gap: 10 }}>
             <div className="field"><label>Home score</label><input type="number" min="0" value={v.home_score ?? ''} onChange={set('home_score')} /></div>
             <div className="field"><label>Away score</label><input type="number" min="0" value={v.away_score ?? ''} onChange={set('away_score')} /></div>
+            {v.home_score !== '' && v.home_score != null && +v.home_score === +v.away_score && <>
+              <div className="field"><label>Home penalties (if it went to a shoot-out)</label><input type="number" min="0" value={v.home_pens ?? ''} onChange={set('home_pens')} /></div>
+              <div className="field"><label>Away penalties</label><input type="number" min="0" value={v.away_pens ?? ''} onChange={set('away_pens')} /></div>
+            </>}
             <div className="field"><label>Status</label><select value={v.status} onChange={set('status')}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select></div>
           </div>
         )}

@@ -86,7 +86,7 @@ Admins can make other people organisers on **Admin → Users**.
 **During the games**
 - **Admin → Results**: type scores, set status to *live* then *finished*.
 - After each men's football match, click **Player stats**: tick who played, add goals, assists, saves, cards and the MVP. Clean sheets and goals conceded come from the score automatically.
-- **Men's football is a league** (Year 2–5 play each other once; top two reach the final). The table updates from the scores: 3 points for a win, 1 for a draw, then goal difference, goals scored, head to head. When the sixth league result is saved as *finished*, the top two go into the final automatically. If 2nd and 3rd are level on everything, click **Edit** on the final and pick the teams.
+- **Men's football is a league** (Year 2–5 play each other once; top two reach the final). The table updates from the scores: 3 points for a win, 1 for a draw, then goal difference, goals scored, head to head. When the sixth league result is saved as *finished*, the top two go into the final automatically. If 2nd and 3rd are level on everything, click **Edit** on the final and pick the teams. A drawn final goes straight to penalties: click **Edit** on the final, enter the level score and the penalty score. Saving the final as *finished* records gold, silver and bronze (3rd in the table) on the medals table.
 - **Admin → Medals**: record gold, silver and bronze for each event when it's decided.
 - **Admin → Updates**: post news, time changes, walkovers.
 

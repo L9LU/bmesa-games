@@ -51,4 +51,21 @@ function finalists(fixtures) {
   return [table[0].team_id, table[1].team_id];
 }
 
-module.exports = { leagueTable, finalists, isLeagueRound };
+/** [winner, loser] team ids of a finished match, using penalties when the score is level; null if undecided. */
+function decided(f) {
+  if (!f || !isPlayed(f) || !f.home_team_id || !f.away_team_id) return null;
+  const diff = f.home_score - f.away_score || (f.home_pens ?? 0) - (f.away_pens ?? 0);
+  if (!diff) return null;
+  return diff > 0 ? [f.home_team_id, f.away_team_id] : [f.away_team_id, f.home_team_id];
+}
+
+/** Medals: { 1: final winner, 2: runner-up, 3: best league team not in the final }, or null until the final is decided. */
+function medalists(fixtures) {
+  const result = decided(fixtures.find((f) => f.round === 'Final'));
+  if (!result) return null;
+  const rest = leagueTable(fixtures).table.filter((r) => !result.includes(r.team_id));
+  const bronze = rest.length && !(rest[1] && rest[1].rank === rest[0].rank) ? rest[0].team_id : null; // level on everything: organisers decide
+  return { 1: result[0], 2: result[1], 3: bronze };
+}
+
+module.exports = { leagueTable, finalists, isLeagueRound, decided, medalists };

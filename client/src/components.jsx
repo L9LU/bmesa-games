@@ -158,7 +158,7 @@ export function FixtureRow({ f, hub, showEvent = true }) {
   return (
     <Link className="fx" to={to}>
       <div className="side"><TeamLogo team={h} /><span>{h.name}</span></div>
-      <div className="mid">{scored ? <div className="score num">{f.home_score} – {f.away_score}</div> : <div className="time">{fmtTime(f.starts_at)}</div>}</div>
+      <div className="mid">{scored ? <div className="score num">{f.home_score} – {f.away_score}{f.home_pens != null && <div className="pens">{f.home_pens}–{f.away_pens} pens</div>}</div> : <div className="time">{fmtTime(f.starts_at)}</div>}</div>
       <div className="side away"><span>{a.name}</span><TeamLogo team={a} /></div>
       <div className="fx-meta"><StatusPill status={f.status} />{showEvent && <><b>{ev?.name}</b> ·</>} {f.round}{f.venue && ` · ${f.venue}`}{f.notes && ` · ${f.notes}`}</div>
     </Link>

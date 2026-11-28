@@ -581,3 +581,5 @@ select option { color: #0f172a; background: #fff; }
 .league-note { margin: 0; padding: 10px 14px 14px; }
 @media (max-width: 860px) { .league-row { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .league-t th, .league-t td { padding: 9px 6px; } }
+.league-t tr.bronze td:first-child { box-shadow: inset 3px 0 0 var(--bronze); }
+.fx .pens { font: 600 11px var(--body); letter-spacing: 0; color: var(--muted); }

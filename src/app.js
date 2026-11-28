@@ -7,7 +7,7 @@ const jwt = require('jsonwebtoken');
 const db = require('./db');
 const { seedBase } = require('./seed');
 const { migrate } = require('./migrations');
-const { leagueTable, finalists, isLeagueRound } = require('./league');
+const { leagueTable, finalists, isLeagueRound, medalists } = require('./league');
 const F = require('./fantasy');
 const { RULES, POINTS } = require('./rules');
 
@@ -419,11 +419,16 @@ const strOrNull = (v) => (v == null || String(v).trim() === '' ? null : String(v
 admin.put('/fixtures/:id', wrap(async (req, res) => {
   const b = req.body;
   if (b.status && !['scheduled', 'live', 'finished'].includes(b.status)) return bad(res, 'Bad status.');
+  // Penalties only count when the match itself ended level
+  const level = intOrNull(b.home_score) != null && intOrNull(b.home_score) === intOrNull(b.away_score);
+  const pens = level ? [intOrNull(b.home_pens), intOrNull(b.away_pens)] : [null, null];
+  if ((pens[0] == null) !== (pens[1] == null)) return bad(res, 'Enter both penalty scores.');
+  if (pens[0] != null && pens[0] === pens[1]) return bad(res, 'A penalty shoot-out needs a winner.');
   const { rows } = await db.query(
     `UPDATE fixtures SET round = $2, starts_at = $3, venue = $4, home_team_id = $5, away_team_id = $6, home_label = $7, away_label = $8,
-            home_score = $9, away_score = $10, status = $11, notes = $12 WHERE id = $1 RETURNING *`,
+            home_score = $9, away_score = $10, status = $11, notes = $12, home_pens = $13, away_pens = $14 WHERE id = $1 RETURNING *`,
     [+req.params.id, strOrNull(b.round), b.starts_at || null, strOrNull(b.venue), intOrNull(b.home_team_id), intOrNull(b.away_team_id),
-      strOrNull(b.home_label), strOrNull(b.away_label), intOrNull(b.home_score), intOrNull(b.away_score), b.status || 'scheduled', strOrNull(b.notes)]);
+      strOrNull(b.home_label), strOrNull(b.away_label), intOrNull(b.home_score), intOrNull(b.away_score), b.status || 'scheduled', strOrNull(b.notes), pens[0], pens[1]]);
   if (!rows.length) return bad(res, 'Fixture not found.', 404);
   // Last league result in: put the top two into the final (only while it has no teams, so a manual pick stands)
   if (isLeagueRound(rows[0])) {
@@ -434,6 +439,15 @@ admin.put('/fixtures/:id', wrap(async (req, res) => {
         `UPDATE fixtures SET home_team_id = $2, away_team_id = $3
           WHERE event_id = $1 AND round = 'Final' AND status = 'scheduled' AND home_team_id IS NULL AND away_team_id IS NULL`,
         [rows[0].event_id, top[0], top[1]]);
+    }
+  }
+  // Men's football final decided: record gold, silver and bronze (3rd in the table) on the medals table
+  if (rows[0].round === 'Final') {
+    const { rows: ev } = await db.query("SELECT id FROM events WHERE id = $1 AND slug = 'male-football'", [rows[0].event_id]);
+    const medals = ev.length && medalists((await db.query('SELECT * FROM fixtures WHERE event_id = $1', [rows[0].event_id])).rows);
+    for (const [pos, team] of Object.entries(medals || {})) {
+      if (team) await db.query(`INSERT INTO placements (event_id, position, team_id) VALUES ($1,$2,$3)
+        ON CONFLICT (event_id, position) DO UPDATE SET team_id = EXCLUDED.team_id`, [rows[0].event_id, +pos, team]);
     }
   }
   res.json({ fixture: rows[0] });

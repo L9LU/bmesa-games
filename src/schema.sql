@@ -163,3 +163,7 @@ CREATE TABLE IF NOT EXISTS spotlights (
 ALTER TABLE players ADD COLUMN IF NOT EXISTS photo BYTEA;
 ALTER TABLE players ADD COLUMN IF NOT EXISTS photo_type TEXT;
 ALTER TABLE players ADD COLUMN IF NOT EXISTS photo_updated TIMESTAMPTZ;
+
+-- Penalty shoot-out score, only used when a deciding match ends level (no extra time)
+ALTER TABLE fixtures ADD COLUMN IF NOT EXISTS home_pens INT;
+ALTER TABLE fixtures ADD COLUMN IF NOT EXISTS away_pens INT;

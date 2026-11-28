@@ -229,3 +229,13 @@ test('transfers cost points after 2 free ones, except in the final gameweek', ()
   assert.deepStrictEqual([0, 2, 3, 6].map((n) => transferHit(n, 2)), [0, 0, 4, 16]);
   assert.deepStrictEqual([0, 2, 3, 9].map((n) => transferHit(n, 4)), [0, 0, 0, 0]);
 });
+
+test('final: penalties decide a draw; bronze goes to 3rd in the table', () => {
+  const { medalists } = require('../src/league');
+  const league = [match(2, 3, 2, 1), match(4, 5, 0, 0), match(2, 4, 1, 1), match(3, 5, 0, 3), match(2, 5, 2, 0), match(3, 4, 1, 2)]; // 2, 4, 5, 3
+  const final = (o) => [...league, { round: 'Final', home_team_id: 2, away_team_id: 4, status: 'finished', ...o }];
+  assert.deepStrictEqual(medalists(final({ home_score: 1, away_score: 0 })), { 1: 2, 2: 4, 3: 5 });
+  assert.deepStrictEqual(medalists(final({ home_score: 1, away_score: 1, home_pens: 3, away_pens: 4 })), { 1: 4, 2: 2, 3: 5 });
+  assert.strictEqual(medalists(final({ home_score: 1, away_score: 1 })), null); // level, penalties not entered yet
+  assert.strictEqual(medalists(final({ home_score: 1, away_score: 0, status: 'live' })), null);
+});
