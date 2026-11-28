@@ -47,13 +47,13 @@ CREATE TABLE IF NOT EXISTS gameweeks (
 CREATE TABLE IF NOT EXISTS fixtures (
   id SERIAL PRIMARY KEY,
   event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  round TEXT,                                   -- 'Playoff', 'Semi-final 1 · Leg 1', 'Final' ...
+  round TEXT,                                   -- 'League · Matchday 1', 'Final' ...
   day INT,                                      -- 1..6
   starts_at TIMESTAMPTZ,
   venue TEXT,
   home_team_id INT REFERENCES teams(id),
   away_team_id INT REFERENCES teams(id),
-  home_label TEXT,                              -- shown when team not known yet, e.g. 'Winner Playoff'
+  home_label TEXT,                              -- shown when team not known yet, e.g. '1st in table'
   away_label TEXT,
   home_score INT,
   away_score INT,

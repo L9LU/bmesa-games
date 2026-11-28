@@ -312,12 +312,75 @@ export function Events() {
   );
 }
 
-/** Men's football: league table (top two reach the final) and the final itself. */
-function League({ hub, ev }) {
+/** Our own cup, drawn in the BMESA gold. */
+const Cup = () => (
+  <svg className="road-cup" viewBox="0 0 64 72" aria-hidden="true">
+    <defs><linearGradient id="cup-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff3a8" /><stop offset=".5" stopColor="#f6d10f" /><stop offset="1" stopColor="#b98a06" /></linearGradient></defs>
+    <path d="M16 10H6c0 14 5 21 14 23M48 10h10c0 14-5 21-14 23" fill="none" stroke="url(#cup-gold)" strokeWidth="4" strokeLinecap="round" />
+    <path d="M14 4h36v16c0 14-7 23-18 25C21 43 14 34 14 20z" fill="url(#cup-gold)" />
+    <path d="M29 44h6v10h-6zM22 54h20l3 8H19z" fill="url(#cup-gold)" />
+    <rect x="15" y="62" width="34" height="7" rx="2" fill="#b3262c" />
+    <path d="M32 12l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="#141f6b" />
+  </svg>
+);
+
+/** One match box on the road: label line, a row per team, kick-off time. */
+function RoadMatch({ f, hub, label, big }) {
+  const shown = f.status !== 'scheduled' && f.home_score != null;
+  const done = f.status === 'finished' && shown;
+  const pens = done && f.home_pens != null;
+  return (
+    <div className={`road-m ${done ? 'done' : ''} ${f.status === 'live' ? 'live' : ''} ${big ? 'big' : ''}`}>
+      <div className="road-top"><span>{label}</span><span>{f.status === 'live' ? 'LIVE' : done ? (pens ? 'PENS' : 'FT') : ''}</span></div>
+      {['home', 'away'].map((s) => {
+        const o = s === 'home' ? 'away' : 'home';
+        const diff = f[`${s}_score`] - f[`${o}_score`] || (pens ? f[`${s}_pens`] - f[`${o}_pens`] : 0);
+        const t = teamSide(f, s, hub.teams);
+        return (
+          <div key={s} className={`road-t ${done && diff > 0 ? 'win' : ''} ${done && diff < 0 ? 'lose' : ''} ${t.placeholder ? 'tbd' : ''}`}>
+            <TeamName team={t} /><b className="num">{shown ? f[`${s}_score`] : ''}{pens && <small> ({f[`${s}_pens`]})</small>}</b>
+          </div>
+        );
+      })}
+      <div className="road-when">{fmtShort(f.starts_at)}</div>
+    </div>
+  );
+}
+
+/** Men's football wallchart: every league match on two wings, joined up to the final in the middle. */
+function RoadToFinal({ hub, ev }) {
+  const all = hub.fixtures.filter((f) => f.event_id === ev.id);
+  const final = all.find((f) => f.round === 'Final');
+  const league = all.filter((f) => (f.round || '').startsWith('League')).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
+  const champion = final?.status === 'finished' && hub.placements.find((p) => p.event_id === ev.id && p.position === 1);
+  const champ = champion && hub.teams.find((t) => t.id === champion.team_id);
+  if (!final) return null;
+  const wing = (side) => (
+    <div className={`road-wing ${side}`}>
+      {league.filter((_, i) => i % 2 === (side === 'left' ? 0 : 1)).map((f) => <RoadMatch key={f.id} f={f} hub={hub} label={f.round.replace(/^League\s*·\s*/, '')} />)}
+    </div>
+  );
+  return (
+    <section className="card road">
+      <h2>Road to the final</h2>
+      <div className={`road-grid ${hub.league.complete ? 'lit' : ''}`}>
+        {wing('left')}
+        <div className="road-mid">
+          <div className="road-head">
+            <Cup />
+            <div className="road-champ">{champ ? <><span>Champions</span><b>{champ.name}</b></> : <><span>The final</span><b>1st v 2nd in the table</b></>}</div>
+          </div>
+          <RoadMatch f={final} hub={hub} label="Final" big />
+        </div>
+        {wing('right')}
+      </div>
+    </section>
+  );
+}
+
+/** Men's football league table (top two reach the final). */
+function League({ hub }) {
   const { table, complete } = hub.league;
-  const final = hub.fixtures.find((f) => f.event_id === ev.id && f.round === 'Final');
-  const done = final?.status === 'finished' && final.home_score != null;
-  const pens = done && final.home_pens != null;
   return (
     <div className="league-row">
       <section className="card flush">
@@ -337,19 +400,6 @@ function League({ hub, ev }) {
         <p className="small muted league-note">3 points for a win, 1 for a draw. Level on points: goal difference, then goals scored, then head to head. 3rd place takes bronze. A drawn final goes straight to penalties.
           {complete && table.some((r) => r.tied) && ' Some teams are level on every tiebreaker, so the organisers will decide.'}</p>
       </section>
-      {final && (
-        <section className="card">
-          <h2>Final</h2>
-          <div className="tie">
-            {['home', 'away'].map((s) => {
-              const o = s === 'home' ? 'away' : 'home';
-              const won = done && (final[`${s}_score`] > final[`${o}_score`] || (pens && final[`${s}_pens`] > final[`${o}_pens`]));
-              return <div key={s} className={`tie-row ${won ? 'win' : ''}`}><TeamName team={teamSide(final, s, hub.teams)} /><b className="num">{done ? final[`${s}_score`] : ''}{pens && ` (${final[`${s}_pens`]})`}</b></div>;
-            })}
-            <div className="tie-foot">{fmtShort(final.starts_at)}{pens && ' · decided on penalties'}{final.notes && ` · ${final.notes}`}</div>
-          </div>
-        </section>
-      )}
     </div>
   );
 }
@@ -384,7 +434,7 @@ export function Event() {
           ))}</div> : <p className="muted">Not decided yet.</p>}
         </section>
       </div>
-      {ev.slug === 'male-football' && <League hub={hub} ev={ev} />}
+      {ev.slug === 'male-football' && <><RoadToFinal hub={hub} ev={ev} /><League hub={hub} /></>}
       <section className="card flush" style={{ marginTop: 16 }}>
         <div className="card-h"><h2>Fixtures</h2></div>
         {fx.length ? fx.map((f) => <FixtureRow key={f.id} f={f} hub={hub} showEvent={false} />) : <div className="empty">No fixtures yet.</div>}
