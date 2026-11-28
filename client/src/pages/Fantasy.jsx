@@ -193,7 +193,8 @@ function Picker({ b, reload, toast, mode = 'pick' }) {
   const emptySlotFor = (p, squad = S.squad) => ALL_SLOTS.find((s) => !squad[s] && fits(p, s, squad));
   const first = !b.me.previous_ids.length;
   const transfers = first ? 0 : ids.filter((id) => !b.me.previous_ids.includes(id)).length;
-  const hit = Math.max(0, transfers - R.freeTransfers) * R.hitCost;
+  const freeWeek = !!gw && (R.unlimitedTransferGws || []).includes(gw.sort); // e.g. the final
+  const hit = freeWeek ? 0 : Math.max(0, transfers - R.freeTransfers) * R.hitCost;
   const bank = R.budget - cost;
 
   function addPlayer(p) {
@@ -360,14 +361,14 @@ function Picker({ b, reload, toast, mode = 'pick' }) {
         <div className="stat-strip">
           <div className="stat"><b className="num"><Num value={ids.length} suffix={`/${R.squadSize}`} /></b><span>Players</span></div>
           <div className={`stat ${bank < 0 ? 'warn' : ''}`}><b className="num"><Num value={bank / 10} decimals={1} suffix="m" /></b><span>In the bank</span></div>
-          <div className="stat"><b className="num">{first ? '∞' : <Num value={transfers} suffix={`/${R.freeTransfers}`} />}</b><span>{first ? 'Free transfers' : 'Transfers'}</span></div>
+          <div className="stat"><b className="num">{first || freeWeek ? '∞' : <Num value={transfers} suffix={`/${R.freeTransfers}`} />}</b><span>{first || freeWeek ? 'Free transfers' : 'Transfers'}</span></div>
           <div className={`stat ${hit ? 'warn' : ''}`}><b className="num"><Num value={hit ? -hit : 0} /></b><span>Points cost</span></div>
         </div>
       </div>
       {gw ? (
         <div className="deadline" style={{ marginBottom: 14 }}>
           ⏱ <span><b>{gw.name}</b> deadline: <b>{fmtShort(gw.deadline)}</b></span><span className="muted">({d.d}d {d.h}h {d.m}m left)</span>
-          <span className="muted">· {first ? 'Unlimited free changes until your first deadline.' : `${R.freeTransfers} free transfers, then −${R.hitCost} pts each.`}</span>
+          <span className="muted">· {first ? 'Unlimited free changes until your first deadline.' : freeWeek ? 'Unlimited free transfers for the final.' : `${R.freeTransfers} free transfers, then −${R.hitCost} pts each.`}</span>
         </div>
       ) : <div className="deadline" style={{ marginBottom: 14 }}>All deadlines have passed. Your team is locked — see <Link to="/fantasy/points">Points</Link>.</div>}
 
@@ -481,7 +482,7 @@ function Landing({ b }) {
           <h3>How it works</h3>
           <ul style={{ margin: 0, paddingLeft: 18, color: '#cbd5e1' }}>
             <li>{money(b.rules.budget)} budget, squad of {b.rules.squadSize}</li><li>7-a-side: keeper + 2 DEF · 2 MID · 2 FWD</li><li>Bench: a keeper + any outfield player</li>
-            <li>Max {b.rules.maxPerTeam} players per level</li><li>Captain scores double</li><li>{b.rules.freeTransfers} free transfers per gameweek</li>
+            <li>Max {b.rules.maxPerTeam} players per level</li><li>Captain scores double</li><li>{b.rules.freeTransfers} free transfers per gameweek, unlimited for the final</li>
           </ul>
           <p style={{ marginTop: 12 }}><Link to="/fantasy/rules" style={{ color: 'var(--gold)' }}>Full rules & scoring →</Link></p>
         </div>
@@ -1028,7 +1029,7 @@ export function Rules() {
             <li>Each gameweek is a football match day. Teams lock at the deadline, 1 hour before the first kick-off.</li>
             <li>Before your first deadline you can change your team as much as you like.</li>
             <li>After that you get <b>{R.freeTransfers} free transfers</b> per gameweek. Each extra transfer costs <b>{R.hitCost} points</b>. Unused transfers don’t roll over.</li>
-            <li>Gameweeks 1–3 are the league (Year 2–5 all play). Gameweek 4 is the final, so only players from the two finalists can score.</li>
+            <li>Gameweeks 1–3 are the league (Year 2–5 all play). Gameweek 4 is the final, so only players from the two finalists can score. <b>Transfers are unlimited and free for Gameweek 4.</b></li>
           </ul>
         </section>
         <section className="card flush">

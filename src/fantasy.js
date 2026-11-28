@@ -1,6 +1,6 @@
 // Fantasy queries: gameweek state, player points, squads and standings.
 const db = require('./db');
-const { RULES, playerPoints, validateSquad, scoreSquad, countTransfers } = require('./rules');
+const { RULES, playerPoints, validateSquad, scoreSquad, countTransfers, transferHit } = require('./rules');
 
 async function gameweeks() {
   const { rows } = await db.query('SELECT id, name, deadline, finished, sort FROM gameweeks ORDER BY sort');
@@ -136,7 +136,7 @@ async function saveSquad(userId, teamName, picks) {
 
   const prev = await picksAt(userId, gws.next.sort - 1);
   const transfers = prev.length ? countTransfers(prev.map((p) => p.player_id), picks.map((p) => p.player_id)) : 0;
-  const hit = Math.max(0, transfers - RULES.freeTransfers) * RULES.hitCost;
+  const hit = transferHit(transfers, gws.next.sort);
 
   await db.tx(async (t) => {
     await t.query(

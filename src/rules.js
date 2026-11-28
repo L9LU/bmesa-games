@@ -9,6 +9,7 @@ const RULES = {
   maxPerTeam: 3,
   freeTransfers: 2,            // per gameweek, after your first gameweek
   hitCost: 4,                  // points per extra transfer
+  unlimitedTransferGws: [4],   // gameweek numbers with free unlimited transfers (4 = the final)
   // Slots: 1 = starting GK, 2..7 = starting outfield, 8 = bench GK, 9 = bench outfield
   starterSlots: [1, 2, 3, 4, 5, 6, 7],
   gkSlots: [1, 8],
@@ -154,4 +155,10 @@ function countTransfers(oldIds, newIds) {
   return newIds.filter((id) => !old.has(id)).length;
 }
 
-module.exports = { RULES, POINTS, playerPoints, validateSquad, scoreSquad, countTransfers };
+/** Points deducted for `transfers` made for gameweek number `gwSort`. */
+function transferHit(transfers, gwSort) {
+  if (RULES.unlimitedTransferGws.includes(gwSort)) return 0;
+  return Math.max(0, transfers - RULES.freeTransfers) * RULES.hitCost;
+}
+
+module.exports = { RULES, POINTS, playerPoints, validateSquad, scoreSquad, countTransfers, transferHit };

@@ -223,3 +223,9 @@ test('league migration rewrites the old knockout fixtures in place, once', async
   assert.deepStrictEqual(await show(), fresh);
   await db.close();
 });
+
+test('transfers cost points after 2 free ones, except in the final gameweek', () => {
+  const { transferHit } = require('../src/rules');
+  assert.deepStrictEqual([0, 2, 3, 6].map((n) => transferHit(n, 2)), [0, 0, 4, 16]);
+  assert.deepStrictEqual([0, 2, 3, 9].map((n) => transferHit(n, 4)), [0, 0, 0, 0]);
+});
