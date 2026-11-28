@@ -14,7 +14,7 @@ const TEAMS = [
   { name: 'Year 3', short: 'Y3', color: '#7a1f2b', logo_url: '/kits/y3-logo.webp', jersey_url: '/kits/y3-jersey.png' }, // Biomedical FC heart; purple/black kit
   { name: 'Year 4', short: 'Y4', color: '#64748b', logo_url: '/kits/y4-logo.webp', jersey_url: '/kits/y4-jersey.png', gk_jersey_url: '/kits/y4-gk.png' }, // Owl shield; teal/black kit, orange GK
   { name: 'Year 5', short: 'Y5', color: '#c9a046', logo_url: '/kits/y5-logo.png', jersey_url: '/kits/y5-jersey.png', gk_jersey_url: '/kits/y5-gk.png' }, // Wolf; black kit, gold GK
-  { name: 'Atlas', short: 'ATL', color: '#ec4899', is_level: false },
+  { name: 'Angels', short: 'ANG', color: '#ec4899', is_level: false },
   { name: 'Ravens', short: 'RAV', color: '#334155', is_level: false },
 ];
 
@@ -83,7 +83,7 @@ const FIXTURES = [
   ['mortal-kombat', 'Knockout', 5, at('10', '14:30'), '*', null],
   ['efootball', 'Knockout', 5, at('10', '15:00'), '*', null],
   ['codm', 'One for all', 5, at('10', '15:00'), '*', null],
-  ['female-football', 'Final', 6, at('11', '14:00'), 'Ravens', 'Atlas'],
+  ['female-football', 'Final', 6, at('11', '14:00'), 'Angels', 'Ravens'],
   ['male-football', 'Final', 6, at('11', '15:00'), '~1st in table', '~2nd in table', 3],
 ];
 

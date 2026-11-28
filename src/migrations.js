@@ -49,6 +49,15 @@ const MIGRATIONS = [
       await q("UPDATE events SET format = $1 WHERE slug = 'female-football'", ['Final, 2 × 15-minute halves']);
     },
   },
+  {
+    name: '2026-11-28-womens-team-is-angels',
+    // "Atlas" was a mistake: the women's final is Angels vs Ravens
+    async up(q) {
+      await q("UPDATE teams SET name = 'Angels', short = 'ANG' WHERE name = 'Atlas' AND NOT EXISTS (SELECT 1 FROM teams WHERE name = 'Angels')");
+      await q(`UPDATE fixtures SET home_team_id = (SELECT id FROM teams WHERE name = 'Angels'), away_team_id = (SELECT id FROM teams WHERE name = 'Ravens')
+                WHERE event_id = (SELECT id FROM events WHERE slug = 'female-football') AND round = 'Final' AND status = 'scheduled' AND home_score IS NULL`);
+    },
+  },
 ];
 
 /** q: query function (text, params) => result, already inside a transaction/lock. */
