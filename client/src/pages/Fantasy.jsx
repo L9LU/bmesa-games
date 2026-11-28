@@ -1028,7 +1028,7 @@ export function Rules() {
             <li>Each gameweek is a football match day. Teams lock at the deadline, 1 hour before the first kick-off.</li>
             <li>Before your first deadline you can change your team as much as you like.</li>
             <li>After that you get <b>{R.freeTransfers} free transfers</b> per gameweek. Each extra transfer costs <b>{R.hitCost} points</b>. Unused transfers don’t roll over.</li>
-            <li>It’s a knockout: players from eliminated teams score nothing, so transfer them out!</li>
+            <li>Gameweeks 1–3 are the league (Year 2–5 all play). Gameweek 4 is the final, so only players from the two finalists can score.</li>
           </ul>
         </section>
         <section className="card flush">

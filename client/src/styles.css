@@ -145,8 +145,6 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
 .podium { display: flex; flex-direction: column; gap: 8px; }
 .podium div { display: flex; gap: 10px; align-items: center; font-weight: 600; }
 
-.bracket { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.bracket .col h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .tie { background: #fff; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
 .tie-row { display: flex; justify-content: space-between; padding: 8px 12px; font-weight: 600; gap: 10px; }
 .tie-row + .tie-row { border-top: 1px solid #eef2f7; }
@@ -234,7 +232,6 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
   .hero { grid-template-columns: 1fr; padding: 20px; }
   .hero h1 { font-size: 34px; }
   .pick-layout { grid-template-columns: 1fr; }
-  .bracket { grid-template-columns: 1fr; }
   .top-row { gap: 10px; }
   .brand span { display: none; }
   .main-tabs a { padding: 7px 10px; font-size: 14px; }
@@ -577,3 +574,10 @@ select option { color: #0f172a; background: #fff; }
 }
 /* Phones: the save bar sits below the bench instead of floating over the pitch */
 @media (max-width: 700px) { .save-bar { position: static; margin-top: 12px; } }
+
+/* ---------- men's football league ---------- */
+.league-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.league-t tr.qualify td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
+.league-note { margin: 0; padding: 10px 14px 14px; }
+@media (max-width: 860px) { .league-row { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .league-t th, .league-t td { padding: 9px 6px; } }

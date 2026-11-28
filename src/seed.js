@@ -14,7 +14,7 @@ const TEAMS = [
   { name: 'Year 3', short: 'Y3', color: '#7a1f2b', logo_url: '/kits/y3-logo.webp', jersey_url: '/kits/y3-jersey.png' }, // Biomedical FC heart; purple/black kit
   { name: 'Year 4', short: 'Y4', color: '#64748b', logo_url: '/kits/y4-logo.webp', jersey_url: '/kits/y4-jersey.png', gk_jersey_url: '/kits/y4-gk.png' }, // Owl shield; teal/black kit, orange GK
   { name: 'Year 5', short: 'Y5', color: '#c9a046', logo_url: '/kits/y5-logo.png', jersey_url: '/kits/y5-jersey.png', gk_jersey_url: '/kits/y5-gk.png' }, // Wolf; black kit, gold GK
-  { name: 'Angels', short: 'ANG', color: '#ec4899', is_level: false },
+  { name: 'Atlas', short: 'ATL', color: '#ec4899', is_level: false },
   { name: 'Ravens', short: 'RAV', color: '#334155', is_level: false },
 ];
 
@@ -22,8 +22,8 @@ const IND = 'BME Year 5 Class';
 const PITCH = 'Staff School';
 
 const EVENTS = [
-  { slug: 'male-football', name: 'Male Football', category: 'Football', format: 'Knockout, 2 × 25-minute halves. Semi-finals are home and away.', awards: '1 Trophy, 11 Gold, 11 Silver, 11 Bronze, MVP, Golden Boot, Golden Gloves', players_info: '7-a-side (1 keeper + 6 outfield), plus substitutes and 1 coach', venue: PITCH },
-  { slug: 'female-football', name: 'Female Football', category: 'Football', format: 'Final, 2 × 10-minute halves', awards: '1 Trophy, 10 Gold, 10 Silver, MVP', players_info: '6-a-side (1 keeper), 2 substitutes, 1 coach', venue: PITCH },
+  { slug: 'male-football', name: 'Male Football', category: 'Football', format: 'League (Year 2–5 play each other once), top two to the final. 2 × 25-minute halves.', awards: '1 Trophy, 11 Gold, 11 Silver, 11 Bronze, MVP, Golden Boot, Golden Gloves', players_info: '7-a-side (1 keeper + 6 outfield), plus substitutes and 1 coach', venue: PITCH },
+  { slug: 'female-football', name: 'Female Football', category: 'Football', format: 'Final, 2 × 15-minute halves', awards: '1 Trophy, 10 Gold, 10 Silver, MVP', players_info: '6-a-side (1 keeper), 2 substitutes, 1 coach', venue: PITCH },
   { slug: 'male-basketball', name: 'Male Basketball', category: 'Basketball', format: 'Final', awards: '8 Gold, 8 Silver, MVP', players_info: '8 per team: 5 starters, 3 subs' },
   { slug: 'female-basketball', name: 'Female Basketball', category: 'Basketball', format: 'Final', awards: '4 Gold, 4 Silver, MVP', players_info: 'TBC' },
   { slug: 'mixed-volleyball', name: 'Mixed Volleyball', category: 'Volleyball', format: 'Final', awards: '9 Gold, 9 Silver, MVP', players_info: '9 per team: 6 starters (at least 1 girl), 3 subs' },
@@ -56,16 +56,16 @@ const GAMEWEEKS = [
 
 // [event slug, round, day, start, home, away, gameweek index (male football only), venue override]
 const FIXTURES = [
-  ['male-football', 'Playoff', 1, at('04', '14:00'), 'Year 1', 'Year 2', 0],
-  ['male-football', 'Semi-final 1 · Leg 1', 1, at('04', '15:00'), 'Year 3', 'Year 4', 0],
+  ['male-football', 'League · Matchday 1', 1, at('04', '14:00'), 'Year 2', 'Year 3', 0],
+  ['male-football', 'League · Matchday 1', 1, at('04', '15:00'), 'Year 4', 'Year 5', 0],
   ['scrabble', 'League', 2, at('07', '12:00'), '*', null],
   ['chess', 'League', 2, at('07', '12:00'), '*', null],
-  ['male-football', 'Semi-final 2 · Leg 1', 2, at('07', '16:00'), 'Year 5', '~Winner Playoff', 1],
-  ['male-football', 'Semi-final 1 · Leg 2', 2, at('07', '17:00'), 'Year 4', 'Year 3', 1],
+  ['male-football', 'League · Matchday 2', 2, at('07', '16:00'), 'Year 2', 'Year 4', 1],
+  ['male-football', 'League · Matchday 2', 2, at('07', '17:00'), 'Year 3', 'Year 5', 1],
   ['ludo', 'League', 3, at('08', '12:00'), '*', null],
   ['connect-4', 'League', 3, at('08', '12:00'), '*', null],
-  ['male-football', 'Semi-final 2 · Leg 2', 3, at('08', '16:00'), '~Winner Playoff', 'Year 5', 2],
-  ['female-football', 'Final', 3, at('08', '17:00'), 'Angels', 'Ravens'],
+  ['male-football', 'League · Matchday 3', 3, at('08', '16:00'), 'Year 2', 'Year 5', 2],
+  ['male-football', 'League · Matchday 3', 3, at('08', '17:00'), 'Year 3', 'Year 4', 2],
   ['badminton-male', 'Competition', 4, at('09', '12:00'), '*', null],
   ['badminton-female', 'Competition', 4, at('09', '12:00'), '*', null],
   ['badminton-mixed', 'Competition', 4, at('09', '12:00'), '*', null],
@@ -83,8 +83,8 @@ const FIXTURES = [
   ['mortal-kombat', 'Knockout', 5, at('10', '14:30'), '*', null],
   ['efootball', 'Knockout', 5, at('10', '15:00'), '*', null],
   ['codm', 'One for all', 5, at('10', '15:00'), '*', null],
-  ['male-football', '3rd place', 6, at('11', '14:00'), '~Loser SF1', '~Loser SF2', 3],
-  ['male-football', 'Final', 6, at('11', '15:00'), '~Winner SF1', '~Winner SF2', 3],
+  ['female-football', 'Final', 6, at('11', '14:00'), 'Ravens', 'Atlas'],
+  ['male-football', 'Final', 6, at('11', '15:00'), '~1st in table', '~2nd in table', 3],
 ];
 
 async function seedBase(q = db.query) {

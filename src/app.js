@@ -7,6 +7,7 @@ const jwt = require('jsonwebtoken');
 const db = require('./db');
 const { seedBase } = require('./seed');
 const { migrate } = require('./migrations');
+const { leagueTable, finalists, isLeagueRound } = require('./league');
 const F = require('./fantasy');
 const { RULES, POINTS } = require('./rules');
 
@@ -148,7 +149,9 @@ async function hubData() {
     m.rank = p && p.gold === m.gold && p.silver === m.silver && p.bronze === m.bronze ? p.rank : i + 1;
   });
   const spotlights = spots.rows.map((s) => ({ ...s, image_url: s.has_image ? `/api/spotlights/${s.id}/image` : null }));
-  return { teams: teams.rows, events: events.rows, fixtures: fixtures.rows, placements: placements.rows, announcements: news.rows, spotlights, medals };
+  const football = events.rows.find((e) => e.slug === 'male-football');
+  const league = leagueTable(fixtures.rows.filter((f) => f.event_id === football?.id));
+  return { teams: teams.rows, events: events.rows, fixtures: fixtures.rows, placements: placements.rows, announcements: news.rows, spotlights, medals, league };
 }
 app.get('/api/hub', wrap(async (req, res) => res.json(await hubData())));
 
@@ -422,6 +425,17 @@ admin.put('/fixtures/:id', wrap(async (req, res) => {
     [+req.params.id, strOrNull(b.round), b.starts_at || null, strOrNull(b.venue), intOrNull(b.home_team_id), intOrNull(b.away_team_id),
       strOrNull(b.home_label), strOrNull(b.away_label), intOrNull(b.home_score), intOrNull(b.away_score), b.status || 'scheduled', strOrNull(b.notes)]);
   if (!rows.length) return bad(res, 'Fixture not found.', 404);
+  // Last league result in: put the top two into the final (only while it has no teams, so a manual pick stands)
+  if (isLeagueRound(rows[0])) {
+    const { rows: fx } = await db.query('SELECT * FROM fixtures WHERE event_id = $1', [rows[0].event_id]);
+    const top = finalists(fx);
+    if (top) {
+      await db.query(
+        `UPDATE fixtures SET home_team_id = $2, away_team_id = $3
+          WHERE event_id = $1 AND round = 'Final' AND status = 'scheduled' AND home_team_id IS NULL AND away_team_id IS NULL`,
+        [rows[0].event_id, top[0], top[1]]);
+    }
+  }
   res.json({ fixture: rows[0] });
 }));
 

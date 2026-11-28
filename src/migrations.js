@@ -22,6 +22,33 @@ const MIGRATIONS = [
       await q("UPDATE events SET players_info = $1 WHERE slug = 'male-football'", ['7-a-side (1 keeper + 6 outfield), plus substitutes and 1 coach']);
     },
   },
+  {
+    name: '2026-11-28-football-league',
+    // Men's football: knockout -> round robin of Year 2-5 (Year 1 not taking part), top two to the final.
+    // Women's football: moves to the final day as Ravens vs Atlas, 15 minutes each way.
+    // Rewrites the 8 existing football fixtures in place (nothing is deleted); only untouched ones match.
+    async up(q) {
+      const move = (slug, round, day, to) => q(
+        `UPDATE fixtures SET event_id = (SELECT id FROM events WHERE slug = $4), round = $5,
+                home_team_id = (SELECT id FROM teams WHERE name = $6), away_team_id = (SELECT id FROM teams WHERE name = $7),
+                home_label = $8, away_label = $9, gameweek_id = (SELECT id FROM gameweeks WHERE sort = $10)
+          WHERE event_id = (SELECT id FROM events WHERE slug = $1) AND round = $2 AND day = $3
+            AND status = 'scheduled' AND home_score IS NULL AND away_score IS NULL`,
+        [slug, round, day, to.slug || 'male-football', to.round, to.home || null, to.away || null, to.homeLabel || null, to.awayLabel || null, to.gw || null]);
+      await q("UPDATE teams SET name = 'Atlas', short = 'ATL' WHERE name = 'Angels' AND NOT EXISTS (SELECT 1 FROM teams WHERE name = 'Atlas')");
+      await move('male-football', 'Playoff', 1, { round: 'League · Matchday 1', home: 'Year 2', away: 'Year 3', gw: 1 });
+      await move('male-football', 'Semi-final 1 · Leg 1', 1, { round: 'League · Matchday 1', home: 'Year 4', away: 'Year 5', gw: 1 });
+      await move('male-football', 'Semi-final 2 · Leg 1', 2, { round: 'League · Matchday 2', home: 'Year 2', away: 'Year 4', gw: 2 });
+      await move('male-football', 'Semi-final 1 · Leg 2', 2, { round: 'League · Matchday 2', home: 'Year 3', away: 'Year 5', gw: 2 });
+      await move('male-football', 'Semi-final 2 · Leg 2', 3, { round: 'League · Matchday 3', home: 'Year 2', away: 'Year 5', gw: 3 });
+      // The women's old Day 3 slot becomes Year 3 v Year 4; the 3rd-place slot becomes the women's match
+      await move('female-football', 'Final', 3, { round: 'League · Matchday 3', home: 'Year 3', away: 'Year 4', gw: 3 });
+      await move('male-football', '3rd place', 6, { slug: 'female-football', round: 'Final', home: 'Ravens', away: 'Atlas' });
+      await move('male-football', 'Final', 6, { round: 'Final', homeLabel: '1st in table', awayLabel: '2nd in table', gw: 4 });
+      await q("UPDATE events SET format = $1 WHERE slug = 'male-football'", ['League (Year 2–5 play each other once), top two to the final. 2 × 25-minute halves.']);
+      await q("UPDATE events SET format = $1 WHERE slug = 'female-football'", ['Final, 2 × 15-minute halves']);
+    },
+  },
 ];
 
 /** q: query function (text, params) => result, already inside a transaction/lock. */

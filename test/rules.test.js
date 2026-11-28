@@ -143,6 +143,10 @@ test('migration moves saved 8-player squads to the 9-slot layout once', async ()
   // Old schema: slots 1-8 (7 = bench GK, 8 = bench outfield)
   await db.exec(`CREATE TABLE events (slug TEXT, players_info TEXT);
     INSERT INTO events VALUES ('male-football', '6-a-side');
+    ALTER TABLE events ADD COLUMN id INT, ADD COLUMN format TEXT;
+    CREATE TABLE teams (id INT, name TEXT, short TEXT);
+    CREATE TABLE gameweeks (id INT, sort INT);
+    CREATE TABLE fixtures (event_id INT, round TEXT, day INT, status TEXT, home_team_id INT, away_team_id INT, home_label TEXT, away_label TEXT, home_score INT, away_score INT, gameweek_id INT);
     CREATE TABLE gw_picks (user_id INT, gameweek_id INT, player_id INT, slot INT NOT NULL CHECK (slot BETWEEN 1 AND 8), PRIMARY KEY (user_id, gameweek_id, slot));
     INSERT INTO gw_picks SELECT 1, 1, s * 10, s FROM generate_series(1, 8) s;`);
   const q = (t, p) => db.query(t, p);
@@ -152,5 +156,70 @@ test('migration moves saved 8-player squads to the 9-slot layout once', async ()
   assert.deepStrictEqual(rows.map((r) => [r.slot, r.player_id]), [[1, 10], [2, 20], [3, 30], [4, 40], [5, 50], [6, 60], [8, 70], [9, 80]]);
   const ev = await db.query("SELECT players_info FROM events WHERE slug = 'male-football'");
   assert.match(ev.rows[0].players_info, /7-a-side/);
+  await db.close();
+});
+
+const { leagueTable, finalists } = require('../src/league');
+const match = (h, a, hs, as) => ({ round: 'League · Matchday 1', home_team_id: h, away_team_id: a, home_score: hs, away_score: as, status: hs == null ? 'scheduled' : 'finished' });
+const order = (fx) => leagueTable(fx).table.map((r) => r.team_id);
+
+test('league table: points, and unplayed or live matches do not count', () => {
+  const fx = [match(2, 3, 2, 0), match(4, 5, 1, 1), match(2, 4), { ...match(3, 5, 4, 0), status: 'live' }];
+  const { table, complete } = leagueTable(fx);
+  assert.strictEqual(complete, false);
+  assert.deepStrictEqual(table.map((r) => [r.team_id, r.p, r.pts, r.gd]), [[2, 1, 3, 2], [4, 1, 1, 0], [5, 1, 1, 0], [3, 1, 0, -2]]);
+  assert.strictEqual(finalists(fx), null);
+});
+
+test('league tiebreakers: goal difference, then goals scored, then head to head', () => {
+  assert.deepStrictEqual(order([match(2, 4, 1, 0), match(3, 5, 3, 0)]).slice(0, 2), [3, 2]); // goal difference
+  assert.deepStrictEqual(order([match(2, 4, 1, 0), match(3, 5, 3, 2)]).slice(0, 2), [3, 2]); // goals scored
+  // 2 and 3 finish level on points, goal difference and goals scored; 3 beat 2
+  const h2h = [match(2, 3, 0, 1), match(2, 4, 2, 0), match(2, 5, 1, 0), match(3, 4, 2, 0), match(3, 5, 0, 1), match(4, 5, 5, 0)];
+  const t = leagueTable(h2h).table;
+  const [a, b] = [t.find((r) => r.team_id === 2), t.find((r) => r.team_id === 3)];
+  assert.deepStrictEqual([a.pts, a.gd, a.gf], [b.pts, b.gd, b.gf]);
+  assert.ok(b.rank < a.rank);
+  assert.deepStrictEqual(finalists(h2h), [3, 2]);
+});
+
+test('finalists are not picked when 2nd and 3rd cannot be separated', () => {
+  const allDraws = [match(2, 3, 1, 1), match(4, 5, 1, 1), match(2, 4, 1, 1), match(3, 5, 1, 1), match(2, 5, 1, 1), match(3, 4, 1, 1)];
+  assert.ok(leagueTable(allDraws).table.every((r) => r.tied && r.rank === 1));
+  assert.strictEqual(finalists(allDraws), null);
+});
+
+test('league migration rewrites the old knockout fixtures in place, once', async () => {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const { migrate } = require('../src/migrations');
+  const { seedBase } = require('../src/seed');
+  const db = new PGlite();
+  await db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'schema.sql'), 'utf8'));
+  const q = (t, p) => db.query(t, p);
+  await seedBase(q);
+  const show = async () => (await q(`SELECT e.slug, f.round, f.day, coalesce(h.name, f.home_label) AS h, coalesce(a.name, f.away_label) AS a, g.sort AS gw, f.starts_at
+      FROM fixtures f JOIN events e ON e.id = f.event_id LEFT JOIN teams h ON h.id = f.home_team_id LEFT JOIN teams a ON a.id = f.away_team_id
+      LEFT JOIN gameweeks g ON g.id = f.gameweek_id WHERE e.category = 'Football' ORDER BY f.starts_at`)).rows;
+  const fresh = await show(); // what a brand-new database gets
+
+  // Put the football fixtures back to the old knockout programme, as on the live site
+  const old = [['male-football', 'Playoff', 'Year 1', 'Year 2', null, null, 1], ['male-football', 'Semi-final 1 · Leg 1', 'Year 3', 'Year 4', null, null, 1],
+    ['male-football', 'Semi-final 2 · Leg 1', 'Year 5', null, null, 'Winner Playoff', 2], ['male-football', 'Semi-final 1 · Leg 2', 'Year 4', 'Year 3', null, null, 2],
+    ['male-football', 'Semi-final 2 · Leg 2', null, 'Year 5', 'Winner Playoff', null, 3], ['female-football', 'Final', 'Angels', 'Ravens', null, null, null],
+    ['male-football', '3rd place', null, null, 'Loser SF1', 'Loser SF2', 4], ['male-football', 'Final', null, null, 'Winner SF1', 'Winner SF2', 4]];
+  await q("UPDATE teams SET name = 'Angels', short = 'ANG' WHERE name = 'Atlas'");
+  const ids = (await q("SELECT f.id FROM fixtures f JOIN events e ON e.id = f.event_id WHERE e.category = 'Football' ORDER BY f.starts_at")).rows;
+  for (const [i, o] of old.entries()) {
+    await q(`UPDATE fixtures SET event_id = (SELECT id FROM events WHERE slug = $2), round = $3, home_team_id = (SELECT id FROM teams WHERE name = $4),
+      away_team_id = (SELECT id FROM teams WHERE name = $5), home_label = $6, away_label = $7, gameweek_id = (SELECT id FROM gameweeks WHERE sort = $8) WHERE id = $1`, [ids[i].id, ...o]);
+  }
+  assert.notDeepStrictEqual(await show(), fresh);
+  await migrate(q);
+  assert.deepStrictEqual(await show(), fresh); // migrated database == brand-new database
+  assert.strictEqual((await q('SELECT count(*)::int AS n FROM fixtures')).rows[0].n, 29);
+  assert.deepStrictEqual(fresh.filter((f) => f.round.startsWith('League')).map((f) => f.h + ' v ' + f.a),
+    ['Year 2 v Year 3', 'Year 4 v Year 5', 'Year 2 v Year 4', 'Year 3 v Year 5', 'Year 2 v Year 5', 'Year 3 v Year 4']);
+  await migrate(q);
+  assert.deepStrictEqual(await show(), fresh);
   await db.close();
 });

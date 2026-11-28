@@ -312,51 +312,43 @@ export function Events() {
   );
 }
 
-function Bracket({ hub, ev }) {
-  const fx = hub.fixtures.filter((f) => f.event_id === ev.id);
-  const by = (r) => fx.filter((f) => (f.round || '').startsWith(r));
-  const side = (f, s) => teamSide(f, s, hub.teams);
-  const Single = ({ f }) => {
-    if (!f) return null;
-    const done = f.status === 'finished' && f.home_score != null;
-    return (
-      <div className="tie">
-        {['home', 'away'].map((s) => {
-          const mine = f[`${s}_score`], theirs = f[`${s === 'home' ? 'away' : 'home'}_score`];
-          return <div key={s} className={`tie-row ${done && mine > theirs ? 'win' : ''}`}><TeamName team={side(f, s)} /><b className="num">{done ? mine : ''}</b></div>;
-        })}
-        <div className="tie-foot">{f.round} · {fmtShort(f.starts_at)}</div>
-      </div>
-    );
-  };
-  const TwoLeg = ({ label }) => {
-    const legs = by(label);
-    if (!legs.length) return null;
-    const l1 = legs[0];
-    const ids = [l1.home_team_id, l1.away_team_id];
-    const agg = [0, 0];
-    let complete = true;
-    for (const l of legs) {
-      if (l.status !== 'finished' || l.home_score == null) { complete = false; continue; }
-      ids.forEach((id, i) => { if (!id) return; if (l.home_team_id === id) agg[i] += l.home_score; if (l.away_team_id === id) agg[i] += l.away_score; });
-    }
-    const any = legs.some((l) => l.status === 'finished');
-    return (
-      <div className="tie">
-        {['home', 'away'].map((s, i) => <div key={s} className={`tie-row ${complete && agg[i] > agg[1 - i] ? 'win' : ''}`}><TeamName team={side(l1, s)} /><b className="num">{any ? agg[i] : ''}</b></div>)}
-        <div className="tie-foot">{label} · {legs.map((l) => (l.status === 'finished' ? `${l.home_score}–${l.away_score}` : fmtShort(l.starts_at))).join(' · ')}{any && ' · aggregate'}</div>
-      </div>
-    );
-  };
+/** Men's football: league table (top two reach the final) and the final itself. */
+function League({ hub, ev }) {
+  const { table, complete } = hub.league;
+  const final = hub.fixtures.find((f) => f.event_id === ev.id && f.round === 'Final');
+  const done = final?.status === 'finished' && final.home_score != null;
   return (
-    <section className="card" style={{ marginTop: 16 }}>
-      <h2>Bracket</h2>
-      <div className="bracket">
-        <div className="col"><h3>Playoff</h3><Single f={by('Playoff')[0]} /></div>
-        <div className="col"><h3>Semi-finals</h3><TwoLeg label="Semi-final 1" /><TwoLeg label="Semi-final 2" /></div>
-        <div className="col"><h3>Final day</h3><Single f={by('Final')[0]} /><Single f={by('3rd place')[0]} /></div>
-      </div>
-    </section>
+    <div className="league-row">
+      <section className="card flush">
+        <div className="card-h"><h2>League table</h2><span className="small muted">{complete ? 'Final standings' : 'Top two reach the final'}</span></div>
+        <div className="scroll-x">
+          <table className="t league-t">
+            <thead><tr><th>#</th><th>Team</th><th className="r">P</th><th className="r">W</th><th className="r">D</th><th className="r">L</th><th className="r">GF</th><th className="r">GA</th><th className="r">GD</th><th className="r">Pts</th></tr></thead>
+            <tbody>{table.map((r, i) => (
+              <tr key={r.team_id} className={i < 2 ? 'qualify' : ''}>
+                <td className="num">{r.rank}</td><td><b><TeamName team={hub.teams.find((t) => t.id === r.team_id)} /></b></td>
+                <td className="r num">{r.p}</td><td className="r num">{r.w}</td><td className="r num">{r.d}</td><td className="r num">{r.l}</td>
+                <td className="r num">{r.gf}</td><td className="r num">{r.ga}</td><td className="r num">{r.gd > 0 ? '+' : ''}{r.gd}</td><td className="r num"><b>{r.pts}</b></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <p className="small muted league-note">3 points for a win, 1 for a draw. Level on points: goal difference, then goals scored, then head to head.
+          {complete && table.some((r) => r.tied) && ' Some teams are level on every tiebreaker, so the organisers will decide.'}</p>
+      </section>
+      {final && (
+        <section className="card">
+          <h2>Final</h2>
+          <div className="tie">
+            {['home', 'away'].map((s) => {
+              const mine = final[`${s}_score`], theirs = final[`${s === 'home' ? 'away' : 'home'}_score`];
+              return <div key={s} className={`tie-row ${done && mine > theirs ? 'win' : ''}`}><TeamName team={teamSide(final, s, hub.teams)} /><b className="num">{done ? mine : ''}</b></div>;
+            })}
+            <div className="tie-foot">{fmtShort(final.starts_at)}{final.notes && ` · ${final.notes}`}</div>
+          </div>
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -390,7 +382,7 @@ export function Event() {
           ))}</div> : <p className="muted">Not decided yet.</p>}
         </section>
       </div>
-      {ev.slug === 'male-football' && <Bracket hub={hub} ev={ev} />}
+      {ev.slug === 'male-football' && <League hub={hub} ev={ev} />}
       <section className="card flush" style={{ marginTop: 16 }}>
         <div className="card-h"><h2>Fixtures</h2></div>
         {fx.length ? fx.map((f) => <FixtureRow key={f.id} f={f} hub={hub} showEvent={false} />) : <div className="empty">No fixtures yet.</div>}

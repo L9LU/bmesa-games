@@ -106,7 +106,7 @@ function FixtureEditor({ hub, f, onClose, onDone }) {
           <div className="field"><label>Start (WAT)</label><input type="datetime-local" value={v.starts_at} onChange={set('starts_at')} /></div>
           <div className="field"><label>Venue</label><input value={v.venue || ''} onChange={set('venue')} /></div>
           <div className="field"><label>Home team</label><TeamSelect teams={hub.teams} value={v.home_team_id} onChange={(id) => setV({ ...v, home_team_id: id })} />
-            <input value={v.home_label || ''} onChange={set('home_label')} placeholder="…or label, e.g. Winner Playoff / All levels" style={{ marginTop: 6 }} /></div>
+            <input value={v.home_label || ''} onChange={set('home_label')} placeholder="…or label, e.g. 1st in table / All levels" style={{ marginTop: 6 }} /></div>
           <div className="field"><label>Away team</label><TeamSelect teams={hub.teams} value={v.away_team_id} onChange={(id) => setV({ ...v, away_team_id: id })} />
             <input value={v.away_label || ''} onChange={set('away_label')} placeholder="…or label" style={{ marginTop: 6 }} /></div>
         </div>
