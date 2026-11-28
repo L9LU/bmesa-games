@@ -143,10 +143,10 @@ test('migration moves saved 8-player squads to the 9-slot layout once', async ()
   // Old schema: slots 1-8 (7 = bench GK, 8 = bench outfield)
   await db.exec(`CREATE TABLE events (slug TEXT, players_info TEXT);
     INSERT INTO events VALUES ('male-football', '6-a-side');
-    ALTER TABLE events ADD COLUMN id INT, ADD COLUMN format TEXT;
+    ALTER TABLE events ADD COLUMN id SERIAL, ADD COLUMN format TEXT, ADD COLUMN name TEXT, ADD COLUMN category TEXT, ADD COLUMN awards TEXT, ADD COLUMN venue TEXT, ADD COLUMN sort INT;
     CREATE TABLE teams (id INT, name TEXT, short TEXT);
     CREATE TABLE gameweeks (id INT, sort INT);
-    CREATE TABLE fixtures (event_id INT, round TEXT, day INT, status TEXT, home_team_id INT, away_team_id INT, home_label TEXT, away_label TEXT, home_score INT, away_score INT, gameweek_id INT);
+    CREATE TABLE fixtures (id SERIAL, event_id INT, round TEXT, day INT, starts_at TIMESTAMPTZ, venue TEXT, status TEXT, home_team_id INT, away_team_id INT, home_label TEXT, away_label TEXT, home_score INT, away_score INT, gameweek_id INT);
     CREATE TABLE gw_picks (user_id INT, gameweek_id INT, player_id INT, slot INT NOT NULL CHECK (slot BETWEEN 1 AND 8), PRIMARY KEY (user_id, gameweek_id, slot));
     INSERT INTO gw_picks SELECT 1, 1, s * 10, s FROM generate_series(1, 8) s;`);
   const q = (t, p) => db.query(t, p);
@@ -156,6 +156,8 @@ test('migration moves saved 8-player squads to the 9-slot layout once', async ()
   assert.deepStrictEqual(rows.map((r) => [r.slot, r.player_id]), [[1, 10], [2, 20], [3, 30], [4, 40], [5, 50], [6, 60], [8, 70], [9, 80]]);
   const ev = await db.query("SELECT players_info FROM events WHERE slug = 'male-football'");
   assert.match(ev.rows[0].players_info, /7-a-side/);
+  const tt = await db.query("SELECT (SELECT count(*)::int FROM events WHERE slug = 'table-tennis') AS e, (SELECT count(*)::int FROM fixtures f JOIN events e ON e.id = f.event_id WHERE e.slug = 'table-tennis') AS f");
+  assert.deepStrictEqual(tt.rows[0], { e: 1, f: 1 }); // added once, even though migrate ran twice
   await db.close();
 });
 
@@ -216,7 +218,7 @@ test('league migration rewrites the old knockout fixtures in place, once', async
   assert.notDeepStrictEqual(await show(), fresh);
   await migrate(q);
   assert.deepStrictEqual(await show(), fresh); // migrated database == brand-new database
-  assert.strictEqual((await q('SELECT count(*)::int AS n FROM fixtures')).rows[0].n, 29);
+  assert.strictEqual((await q('SELECT count(*)::int AS n FROM fixtures')).rows[0].n, 30); // table tennis already seeded: not added twice
   assert.deepStrictEqual(fresh.filter((f) => f.round.startsWith('League')).map((f) => f.h + ' v ' + f.a),
     ['Year 2 v Year 3', 'Year 4 v Year 5', 'Year 2 v Year 4', 'Year 3 v Year 5', 'Year 2 v Year 5', 'Year 3 v Year 4']);
   await migrate(q);

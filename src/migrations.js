@@ -58,6 +58,20 @@ const MIGRATIONS = [
                 WHERE event_id = (SELECT id FROM events WHERE slug = 'female-football') AND round = 'Final' AND status = 'scheduled' AND home_score IS NULL`);
     },
   },
+  {
+    name: '2026-11-28-table-tennis',
+    // New event: 2 reps per level (any gender), same day, time and room as Ludo
+    async up(q) {
+      await q(`INSERT INTO events (slug, name, category, format, awards, players_info, venue, sort)
+               SELECT 'table-tennis', 'Table Tennis', 'Indoor', 'TBC', '2 Gold, 2 Silver, 2 Bronze', '2 reps per level, any gender', 'BME Year 5 Class',
+                      COALESCE((SELECT sort FROM events WHERE slug = 'connect-4'), 0)
+                WHERE NOT EXISTS (SELECT 1 FROM events WHERE slug = 'table-tennis')`);
+      await q(`INSERT INTO fixtures (event_id, round, day, starts_at, venue, home_label)
+               SELECT e.id, 'Competition', COALESCE(l.day, 3), COALESCE(l.starts_at, '2026-12-08T12:00:00+01:00'), COALESCE(l.venue, 'BME Year 5 Class'), 'All levels'
+                 FROM events e LEFT JOIN LATERAL (SELECT f.day, f.starts_at, f.venue FROM fixtures f JOIN events x ON x.id = f.event_id WHERE x.slug = 'ludo' ORDER BY f.id LIMIT 1) l ON true
+                WHERE e.slug = 'table-tennis' AND NOT EXISTS (SELECT 1 FROM fixtures WHERE event_id = e.id)`);
+    },
+  },
 ];
 
 /** q: query function (text, params) => result, already inside a transaction/lock. */
