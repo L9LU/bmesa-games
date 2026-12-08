@@ -167,3 +167,11 @@ ALTER TABLE players ADD COLUMN IF NOT EXISTS photo_updated TIMESTAMPTZ;
 -- Penalty shoot-out score, only used when a deciding match ends level (no extra time)
 ALTER TABLE fixtures ADD COLUMN IF NOT EXISTS home_pens INT;
 ALTER TABLE fixtures ADD COLUMN IF NOT EXISTS away_pens INT;
+
+-- Teams thrown out of an event by the organisers; their league results stop counting
+CREATE TABLE IF NOT EXISTS disqualifications (
+  event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  team_id INT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  note TEXT,
+  PRIMARY KEY (event_id, team_id)
+);

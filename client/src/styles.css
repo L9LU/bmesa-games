@@ -626,3 +626,8 @@ select option { color: #0f172a; background: #fff; }
   .road-cup { width: 72px; }
   .road-t, .road-top, .road-when { padding-left: 8px; padding-right: 8px; }
 }
+.road-m.void { opacity: .5; border-style: dashed; }
+.road-m.void .road-t b { text-decoration: line-through; }
+.league-t tr.dq td { color: var(--muted); }
+.league-t tr.dq td:last-child { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #ff8087; }
+.league-t tr.dq .team-logo { opacity: .5; }

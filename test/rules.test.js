@@ -144,8 +144,12 @@ test('migration moves saved 8-player squads to the 9-slot layout once', async ()
   await db.exec(`CREATE TABLE events (slug TEXT, players_info TEXT);
     INSERT INTO events VALUES ('male-football', '6-a-side');
     ALTER TABLE events ADD COLUMN id SERIAL, ADD COLUMN format TEXT, ADD COLUMN name TEXT, ADD COLUMN category TEXT, ADD COLUMN awards TEXT, ADD COLUMN venue TEXT, ADD COLUMN sort INT;
+    ALTER TABLE events ADD COLUMN notes TEXT;
     CREATE TABLE teams (id INT, name TEXT, short TEXT);
     CREATE TABLE gameweeks (id INT, sort INT);
+    CREATE TABLE players (id SERIAL, team_id INT, active BOOLEAN DEFAULT true);
+    CREATE TABLE placements (event_id INT, position INT, team_id INT);
+    CREATE TABLE disqualifications (event_id INT, team_id INT, note TEXT, PRIMARY KEY (event_id, team_id));
     CREATE TABLE fixtures (id SERIAL, event_id INT, round TEXT, day INT, starts_at TIMESTAMPTZ, venue TEXT, status TEXT, home_team_id INT, away_team_id INT, home_label TEXT, away_label TEXT, home_score INT, away_score INT, gameweek_id INT);
     CREATE TABLE gw_picks (user_id INT, gameweek_id INT, player_id INT, slot INT NOT NULL CHECK (slot BETWEEN 1 AND 8), PRIMARY KEY (user_id, gameweek_id, slot));
     INSERT INTO gw_picks SELECT 1, 1, s * 10, s FROM generate_series(1, 8) s;`);
@@ -157,7 +161,7 @@ test('migration moves saved 8-player squads to the 9-slot layout once', async ()
   const ev = await db.query("SELECT players_info FROM events WHERE slug = 'male-football'");
   assert.match(ev.rows[0].players_info, /7-a-side/);
   const tt = await db.query("SELECT (SELECT count(*)::int FROM events WHERE slug = 'table-tennis') AS e, (SELECT count(*)::int FROM fixtures f JOIN events e ON e.id = f.event_id WHERE e.slug = 'table-tennis') AS f");
-  assert.deepStrictEqual(tt.rows[0], { e: 1, f: 1 }); // added once, even though migrate ran twice
+  assert.deepStrictEqual(tt.rows[0], { e: 0, f: 0 }); // added, then removed when it was cancelled
   await db.close();
 });
 
@@ -218,7 +222,7 @@ test('league migration rewrites the old knockout fixtures in place, once', async
   assert.notDeepStrictEqual(await show(), fresh);
   await migrate(q);
   assert.deepStrictEqual(await show(), fresh); // migrated database == brand-new database
-  assert.strictEqual((await q('SELECT count(*)::int AS n FROM fixtures')).rows[0].n, 30); // table tennis already seeded: not added twice
+  assert.strictEqual((await q('SELECT count(*)::int AS n FROM fixtures')).rows[0].n, 29); // table tennis came and went
   assert.deepStrictEqual(fresh.filter((f) => f.round.startsWith('League')).map((f) => f.h + ' v ' + f.a),
     ['Year 2 v Year 3', 'Year 4 v Year 5', 'Year 2 v Year 4', 'Year 3 v Year 5', 'Year 2 v Year 5', 'Year 3 v Year 4']);
   await migrate(q);
@@ -240,4 +244,41 @@ test('final: penalties decide a draw; bronze goes to 3rd in the table', () => {
   assert.deepStrictEqual(medalists(final({ home_score: 1, away_score: 1, home_pens: 3, away_pens: 4 })), { 1: 4, 2: 2, 3: 5 });
   assert.strictEqual(medalists(final({ home_score: 1, away_score: 1 })), null); // level, penalties not entered yet
   assert.strictEqual(medalists(final({ home_score: 1, away_score: 0, status: 'live' })), null);
+});
+
+test('a disqualified team leaves the table; its matches stop counting', () => {
+  const { leagueTable, finalists, medalists } = require('../src/league');
+  // The live results, with Year 3 (id 3) disqualified
+  const fx = [match(2, 3, 0, 6), match(4, 5, 2, 2), match(2, 4, 1, 1), match(3, 5, 0, 3), match(2, 5, 0, 2), match(3, 4, 1, 0)];
+  assert.deepStrictEqual(finalists(fx), [5, 3]);
+  const { table, complete } = leagueTable(fx, [3]);
+  assert.deepStrictEqual(table.map((r) => [r.team_id, r.pts, r.p]), [[5, 4, 2], [4, 2, 2], [2, 1, 2]]);
+  assert.ok(complete);
+  assert.deepStrictEqual(finalists(fx, [3]), [5, 4]);
+  const final = [...fx, { round: 'Final', home_team_id: 5, away_team_id: 4, status: 'finished', home_score: 0, away_score: 1 }];
+  assert.deepStrictEqual(medalists(final, [3]), { 1: 4, 2: 5, 3: 2 });
+});
+
+test('year 3 migration: disqualified, final fixed, players unavailable, table tennis gone', async () => {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const { migrate, MIGRATIONS } = require('../src/migrations');
+  const { seedBase } = require('../src/seed');
+  const db = new PGlite();
+  await db.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'schema.sql'), 'utf8'));
+  const q = (t, p) => db.query(t, p);
+  await seedBase(q);
+  // The live site: earlier migrations done, table tennis added, final auto-filled Year 5 v Year 3
+  await q('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+  for (const m of MIGRATIONS.slice(0, -1)) await q('INSERT INTO migrations (name) VALUES ($1) ON CONFLICT DO NOTHING', [m.name]);
+  await MIGRATIONS.find((m) => m.name === '2026-11-28-table-tennis').up(q);
+  await q("UPDATE fixtures SET home_team_id = (SELECT id FROM teams WHERE name = 'Year 5'), away_team_id = (SELECT id FROM teams WHERE name = 'Year 3') WHERE round = 'Final' AND event_id = (SELECT id FROM events WHERE slug = 'male-football')");
+  await q("INSERT INTO players (name, team_id, position, price) VALUES ('Y3 Player', (SELECT id FROM teams WHERE name = 'Year 3'), 'MID', 50), ('Y4 Player', (SELECT id FROM teams WHERE name = 'Year 4'), 'MID', 50)");
+  await migrate(q);
+  await migrate(q);
+  const row = async (sql) => (await q(sql)).rows[0];
+  assert.deepStrictEqual(await row("SELECT h.name AS h, a.name AS a FROM fixtures f JOIN teams h ON h.id = f.home_team_id JOIN teams a ON a.id = f.away_team_id WHERE f.round = 'Final' AND f.event_id = (SELECT id FROM events WHERE slug = 'male-football')"), { h: 'Year 5', a: 'Year 4' });
+  assert.deepStrictEqual(await row("SELECT bool_or(p.active) FILTER (WHERE t.name = 'Year 3') AS y3, bool_and(p.active) FILTER (WHERE t.name = 'Year 4') AS y4 FROM players p JOIN teams t ON t.id = p.team_id"), { y3: false, y4: true });
+  assert.strictEqual((await row("SELECT count(*)::int AS n FROM events WHERE slug = 'table-tennis'")).n, 0);
+  assert.strictEqual((await row('SELECT count(*)::int AS n FROM disqualifications')).n, 1);
+  await db.close();
 });

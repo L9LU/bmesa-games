@@ -20,11 +20,13 @@ function tally(ids, fixtures) {
 
 /**
  * fixtures: the event's fixtures (non-league rounds are ignored).
- * Returns { table, complete }. Each row has `rank`; `tied` means every tiebreaker is level with
+ * disqualified: team ids thrown out; their matches stop counting and they leave the table.
+ * Returns { table, complete, disqualified }. Each row has `rank`; `tied` means every tiebreaker is level with
  * another team (they share a rank), so the organisers have to separate them.
  */
-function leagueTable(fixtures) {
-  const league = fixtures.filter(isLeagueRound);
+function leagueTable(fixtures, disqualified = []) {
+  const out = new Set(disqualified);
+  const league = fixtures.filter((f) => isLeagueRound(f) && !out.has(f.home_team_id) && !out.has(f.away_team_id));
   const ids = [...new Set(league.flatMap((f) => [f.home_team_id, f.away_team_id]).filter(Boolean))].sort((a, b) => a - b);
   const table = [...tally(ids, league).values()];
   const main = (a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf;
@@ -40,12 +42,12 @@ function leagueTable(fixtures) {
   table.sort((a, b) => cmp(a, b) || a.team_id - b.team_id);
   table.forEach((r, i) => { r.rank = i > 0 && cmp(table[i - 1], r) === 0 ? table[i - 1].rank : i + 1; });
   table.forEach((r) => { r.tied = r.p > 0 && table.some((x) => x !== r && x.rank === r.rank); });
-  return { table, complete: league.length > 0 && league.every(isPlayed) };
+  return { table, complete: league.length > 0 && league.every(isPlayed), disqualified: [...out] };
 }
 
 /** The two finalists [1st, 2nd], or null while matches remain or 2nd and 3rd can't be separated. */
-function finalists(fixtures) {
-  const { table, complete } = leagueTable(fixtures);
+function finalists(fixtures, disqualified = []) {
+  const { table, complete } = leagueTable(fixtures, disqualified);
   if (!complete || table.length < 2) return null;
   if (table[2] && table[2].rank <= 2) return null;
   return [table[0].team_id, table[1].team_id];
@@ -60,10 +62,10 @@ function decided(f) {
 }
 
 /** Medals: { 1: final winner, 2: runner-up, 3: best league team not in the final }, or null until the final is decided. */
-function medalists(fixtures) {
+function medalists(fixtures, disqualified = []) {
   const result = decided(fixtures.find((f) => f.round === 'Final'));
   if (!result) return null;
-  const rest = leagueTable(fixtures).table.filter((r) => !result.includes(r.team_id));
+  const rest = leagueTable(fixtures, disqualified).table.filter((r) => !result.includes(r.team_id));
   const bronze = rest.length && !(rest[1] && rest[1].rank === rest[0].rank) ? rest[0].team_id : null; // level on everything: organisers decide
   return { 1: result[0], 2: result[1], 3: bronze };
 }

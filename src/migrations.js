@@ -72,6 +72,28 @@ const MIGRATIONS = [
                 WHERE e.slug = 'table-tennis' AND NOT EXISTS (SELECT 1 FROM fixtures WHERE event_id = e.id)`);
     },
   },
+  {
+    name: '2026-12-09-year-3-disqualified-table-tennis-cancelled',
+    // Planning Committee statement, 8 Dec 2026: Year 3 disqualified from men's football; Year 4 goes to the
+    // final and Year 2 takes bronze. Year 3's players can't be picked for the final gameweek.
+    // Table tennis was cancelled: removed, but only if no medals were recorded for it.
+    async up(q) {
+      const Y3 = "(SELECT id FROM teams WHERE name = 'Year 3')", Y4 = "(SELECT id FROM teams WHERE name = 'Year 4')", MF = "(SELECT id FROM events WHERE slug = 'male-football')";
+      await q(`INSERT INTO disqualifications (event_id, team_id, note)
+               SELECT ${MF}, ${Y3}, 'Disqualified by the BMESA Games Planning Committee, 8 Dec 2026'
+                WHERE ${MF} IS NOT NULL AND ${Y3} IS NOT NULL ON CONFLICT DO NOTHING`);
+      for (const side of ['home', 'away']) {
+        await q(`UPDATE fixtures SET ${side}_team_id = ${Y4}
+                  WHERE event_id = ${MF} AND round = 'Final' AND status = 'scheduled' AND home_score IS NULL
+                    AND ${side}_team_id = ${Y3} AND ${Y4} NOT IN (coalesce(home_team_id, 0), coalesce(away_team_id, 0))`);
+      }
+      await q(`UPDATE players SET active = false WHERE team_id = ${Y3}`);
+      await q(`UPDATE events SET notes = 'Year 3 were disqualified by the Planning Committee on 8 Dec 2026. Their league matches no longer count.'
+                WHERE slug = 'male-football' AND notes IS NULL`);
+      await q(`DELETE FROM events WHERE slug = 'table-tennis'
+                AND NOT EXISTS (SELECT 1 FROM placements p WHERE p.event_id = events.id)`);
+    },
+  },
 ];
 
 /** q: query function (text, params) => result, already inside a transaction/lock. */

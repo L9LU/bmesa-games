@@ -150,8 +150,12 @@ async function hubData() {
   });
   const spotlights = spots.rows.map((s) => ({ ...s, image_url: s.has_image ? `/api/spotlights/${s.id}/image` : null }));
   const football = events.rows.find((e) => e.slug === 'male-football');
-  const league = leagueTable(fixtures.rows.filter((f) => f.event_id === football?.id));
+  const league = leagueTable(fixtures.rows.filter((f) => f.event_id === football?.id), football ? await disqualifiedIn(football.id) : []);
   return { teams: teams.rows, events: events.rows, fixtures: fixtures.rows, placements: placements.rows, announcements: news.rows, spotlights, medals, league };
+}
+/** Team ids the organisers disqualified from an event. */
+async function disqualifiedIn(eventId) {
+  return (await db.query('SELECT team_id FROM disqualifications WHERE event_id = $1', [eventId])).rows.map((r) => r.team_id);
 }
 app.get('/api/hub', wrap(async (req, res) => res.json(await hubData())));
 
@@ -433,7 +437,7 @@ admin.put('/fixtures/:id', wrap(async (req, res) => {
   // Last league result in: put the top two into the final (only while it has no teams, so a manual pick stands)
   if (isLeagueRound(rows[0])) {
     const { rows: fx } = await db.query('SELECT * FROM fixtures WHERE event_id = $1', [rows[0].event_id]);
-    const top = finalists(fx);
+    const top = finalists(fx, await disqualifiedIn(rows[0].event_id));
     if (top) {
       await db.query(
         `UPDATE fixtures SET home_team_id = $2, away_team_id = $3
@@ -444,7 +448,7 @@ admin.put('/fixtures/:id', wrap(async (req, res) => {
   // Men's football final decided: record gold, silver and bronze (3rd in the table) on the medals table
   if (rows[0].round === 'Final') {
     const { rows: ev } = await db.query("SELECT id FROM events WHERE id = $1 AND slug = 'male-football'", [rows[0].event_id]);
-    const medals = ev.length && medalists((await db.query('SELECT * FROM fixtures WHERE event_id = $1', [rows[0].event_id])).rows);
+    const medals = ev.length && medalists((await db.query('SELECT * FROM fixtures WHERE event_id = $1', [rows[0].event_id])).rows, await disqualifiedIn(rows[0].event_id));
     for (const [pos, team] of Object.entries(medals || {})) {
       if (team) await db.query(`INSERT INTO placements (event_id, position, team_id) VALUES ($1,$2,$3)
         ON CONFLICT (event_id, position) DO UPDATE SET team_id = EXCLUDED.team_id`, [rows[0].event_id, +pos, team]);

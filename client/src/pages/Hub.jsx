@@ -325,13 +325,13 @@ const Cup = () => (
 );
 
 /** One match box on the road: label line, a row per team, kick-off time. */
-function RoadMatch({ f, hub, label, big }) {
+function RoadMatch({ f, hub, label, big, voided }) {
   const shown = f.status !== 'scheduled' && f.home_score != null;
-  const done = f.status === 'finished' && shown;
+  const done = f.status === 'finished' && shown && !voided;
   const pens = done && f.home_pens != null;
   return (
-    <div className={`road-m ${done ? 'done' : ''} ${f.status === 'live' ? 'live' : ''} ${big ? 'big' : ''}`}>
-      <div className="road-top"><span>{label}</span><span>{f.status === 'live' ? 'LIVE' : done ? (pens ? 'PENS' : 'FT') : ''}</span></div>
+    <div className={`road-m ${done ? 'done' : ''} ${f.status === 'live' ? 'live' : ''} ${big ? 'big' : ''} ${voided ? 'void' : ''}`} title={voided ? 'Result void: team disqualified' : undefined}>
+      <div className="road-top"><span>{label}</span><span>{voided ? 'VOID' : f.status === 'live' ? 'LIVE' : done ? (pens ? 'PENS' : 'FT') : ''}</span></div>
       {['home', 'away'].map((s) => {
         const o = s === 'home' ? 'away' : 'home';
         const diff = f[`${s}_score`] - f[`${o}_score`] || (pens ? f[`${s}_pens`] - f[`${o}_pens`] : 0);
@@ -354,10 +354,11 @@ function RoadToFinal({ hub, ev }) {
   const league = all.filter((f) => (f.round || '').startsWith('League')).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
   const champion = final?.status === 'finished' && hub.placements.find((p) => p.event_id === ev.id && p.position === 1);
   const champ = champion && hub.teams.find((t) => t.id === champion.team_id);
+  const out = new Set(hub.league.disqualified || []);
   if (!final) return null;
   const wing = (side) => (
     <div className={`road-wing ${side}`}>
-      {league.filter((_, i) => i % 2 === (side === 'left' ? 0 : 1)).map((f) => <RoadMatch key={f.id} f={f} hub={hub} label={f.round.replace(/^League\s*·\s*/, '')} />)}
+      {league.filter((_, i) => i % 2 === (side === 'left' ? 0 : 1)).map((f) => <RoadMatch key={f.id} f={f} hub={hub} label={f.round.replace(/^League\s*·\s*/, '')} voided={out.has(f.home_team_id) || out.has(f.away_team_id)} />)}
     </div>
   );
   return (
@@ -381,6 +382,7 @@ function RoadToFinal({ hub, ev }) {
 /** Men's football league table (top two reach the final). */
 function League({ hub }) {
   const { table, complete } = hub.league;
+  const out = (hub.league.disqualified || []).map((id) => hub.teams.find((t) => t.id === id)).filter(Boolean);
   return (
     <div className="league-row">
       <section className="card flush">
@@ -394,10 +396,13 @@ function League({ hub }) {
                 <td className="r num">{r.p}</td><td className="r num">{r.w}</td><td className="r num">{r.d}</td><td className="r num">{r.l}</td>
                 <td className="r num">{r.gf}</td><td className="r num">{r.ga}</td><td className="r num">{r.gd > 0 ? '+' : ''}{r.gd}</td><td className="r num"><b>{r.pts}</b></td>
               </tr>
+            ))}
+            {out.map((t) => (
+              <tr key={`dq-${t.id}`} className="dq"><td>–</td><td><b><TeamName team={t} /></b></td><td className="r" colSpan={8}>Disqualified</td></tr>
             ))}</tbody>
           </table>
         </div>
-        <p className="small muted league-note">3 points for a win, 1 for a draw. Level on points: goal difference, then goals scored, then head to head. 3rd place takes bronze. A drawn final goes straight to penalties.
+        <p className="small muted league-note">{out.length > 0 && `${out.map((t) => t.name).join(' and ')} ${out.length > 1 ? 'were' : 'was'} disqualified by the Planning Committee, so ${out.length > 1 ? 'their' : 'its'} matches no longer count. `}3 points for a win, 1 for a draw. Level on points: goal difference, then goals scored, then head to head. 3rd place takes bronze. A drawn final goes straight to penalties.
           {complete && table.some((r) => r.tied) && ' Some teams are level on every tiebreaker, so the organisers will decide.'}</p>
       </section>
     </div>
