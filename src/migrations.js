@@ -94,6 +94,39 @@ const MIGRATIONS = [
                 AND NOT EXISTS (SELECT 1 FROM placements p WHERE p.event_id = events.id)`);
     },
   },
+  {
+    name: '2026-12-09-committee-statement-update',
+    // The Planning Committee's statement of 8 Dec 2026, posted on the Updates feed (organisers can delete it in Admin)
+    async up(q) {
+      const title = 'Official statement: Year 3 disqualified from Male Football';
+      const body = `BMESA Games Planning Committee · 8th December, 2026
+Re: Disqualification of Year 3 Male Football Team and Further Disciplinary Actions
+
+The BMESA Games Planning Committee is disappointed to address yet another disciplinary incident at BMESA Games '27.
+
+Today, AKANDE Samson, a Year 3 student, threatened FAWOLE Bolaji, a Year 5 student. This is the second serious incident involving Year 3 in consecutive days. It follows the violent conduct in the Year 5 vs Year 3 match on 7th December, 2026.
+
+The Committee has made it clear, more than once, that violence, intimidation and disrespect will not be tolerated at these Games. Since this behaviour has continued, the Committee has unanimously decided on the following sanctions:
+
+• Year 3 is disqualified from the Male Football Tournament with immediate effect.
+• As a result, Year 4 progresses to the final, and Year 2 is awarded the bronze medal.
+• AKANDE Samson is banned from all sporting activities for the rest of BMESA Games '27.
+• ABDULWAHAB Satar, who was already serving a two-game ban, supported Samson's actions today and showed dissent towards the organisers. His ban has therefore been extended, and he is now banned from all sporting activities for the rest of BMESA Games '27. His suspension from the BME Male Football Team for the 2026/2027 session still stands.
+
+We do not take the decision to disqualify a whole class lightly. We know it affects players who have done nothing wrong, and we regret that. However, the Committee has a duty to protect the safety of every participant. We cannot let a pattern of threats and violence carry on unchecked.
+
+No student should feel unsafe or intimidated while taking part in the BMESA Games. These Games exist to unite our department, and we will act firmly against anything that threatens that.
+
+We thank the teams, officials and supporters who have kept to the spirit of fair play throughout the tournament. We urge everyone to do the same for the rest of the Games.
+
+No individual, and no class, is bigger than the tournament.
+
+Signed,
+Clement Micheal
+Chairman, BMESA Games Planning Committee`;
+      await q(`INSERT INTO announcements (title, body) SELECT $1::text, $2::text WHERE NOT EXISTS (SELECT 1 FROM announcements WHERE title = $1::text)`, [title, body]);
+    },
+  },
 ];
 
 /** q: query function (text, params) => result, already inside a transaction/lock. */

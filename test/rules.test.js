@@ -152,6 +152,7 @@ test('migration moves saved 8-player squads to the 9-slot layout once', async ()
     CREATE TABLE players (id SERIAL, team_id INT, active BOOLEAN DEFAULT true);
     CREATE TABLE placements (event_id INT, position INT, team_id INT);
     CREATE TABLE disqualifications (event_id INT, team_id INT, note TEXT, PRIMARY KEY (event_id, team_id));
+    CREATE TABLE announcements (id SERIAL, title TEXT, body TEXT);
     CREATE TABLE fixtures (id SERIAL, event_id INT, round TEXT, day INT, starts_at TIMESTAMPTZ, venue TEXT, status TEXT, home_team_id INT, away_team_id INT, home_label TEXT, away_label TEXT, home_score INT, away_score INT, gameweek_id INT);
     CREATE TABLE gw_picks (user_id INT, gameweek_id INT, player_id INT, slot INT NOT NULL CHECK (slot BETWEEN 1 AND 8), PRIMARY KEY (user_id, gameweek_id, slot));
     INSERT INTO gw_picks SELECT 1, 1, s * 10, s FROM generate_series(1, 8) s;`);
@@ -271,7 +272,7 @@ test('year 3 migration: disqualified, final fixed, players unavailable, table te
   await seedBase(q);
   // The live site: earlier migrations done, table tennis added, final auto-filled Year 5 v Year 3
   await q('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, ran_at TIMESTAMPTZ NOT NULL DEFAULT now())');
-  for (const m of MIGRATIONS.slice(0, -1)) await q('INSERT INTO migrations (name) VALUES ($1) ON CONFLICT DO NOTHING', [m.name]);
+  for (const m of MIGRATIONS.slice(0, MIGRATIONS.findIndex((x) => x.name === '2026-12-09-year-3-disqualified-table-tennis-cancelled'))) await q('INSERT INTO migrations (name) VALUES ($1) ON CONFLICT DO NOTHING', [m.name]);
   await MIGRATIONS.find((m) => m.name === '2026-11-28-table-tennis').up(q);
   await q("UPDATE fixtures SET home_team_id = (SELECT id FROM teams WHERE name = 'Year 5'), away_team_id = (SELECT id FROM teams WHERE name = 'Year 3') WHERE round = 'Final' AND event_id = (SELECT id FROM events WHERE slug = 'male-football')");
   await q("INSERT INTO players (name, team_id, position, price) VALUES ('Y3 Player', (SELECT id FROM teams WHERE name = 'Year 3'), 'MID', 50), ('Y4 Player', (SELECT id FROM teams WHERE name = 'Year 4'), 'MID', 50)");
