@@ -150,6 +150,7 @@ function Picker({ b, reload, toast, mode = 'pick' }) {
   const navigate = useNavigate();
   const R = b.rules;
   const gw = nextGw(b);
+  const maxPer = (R.maxPerTeamByGw || {})[gw?.sort] ?? R.maxPerTeam; // more allowed in the final
   const byId = useMemo(() => new Map(b.players.map((p) => [p.id, p])), [b]);
   const [S, setS] = useState(() => savedState(b.me));
   const [name, setName] = useState(b.me.team_name || '');
@@ -188,7 +189,7 @@ function Picker({ b, reload, toast, mode = 'pick' }) {
     const c = counts(squad); if (cur) c[cur.position]--;
     if (c[p.position] >= maxFor(p.position)) return false;
     const t = perTeam(squad); if (cur) t[cur.team_id]--;
-    return (t[p.team_id] || 0) < R.maxPerTeam;
+    return (t[p.team_id] || 0) < maxPer;
   };
   const emptySlotFor = (p, squad = S.squad) => ALL_SLOTS.find((s) => !squad[s] && fits(p, s, squad));
   const first = !b.me.previous_ids.length;
@@ -271,7 +272,7 @@ function Picker({ b, reload, toast, mode = 'pick' }) {
     const picked = Object.values(S.squad).filter(Boolean).map((id) => byId.get(id));
     const { need, extra, teamCount } = squadNeeds(R, picked);
     const spent = picked.reduce((s, p) => s + p.price, 0);
-    const fill = cheapestCompletion(active.filter((p) => !picked.includes(p)), need, extra, teamCount, R.maxPerTeam);
+    const fill = cheapestCompletion(active.filter((p) => !picked.includes(p)), need, extra, teamCount, maxPer);
     if (fill && spent + fill.cost <= R.budget) {
       const squad = { ...S.squad };
       const lab = slotLabels(S.squad);
@@ -284,7 +285,7 @@ function Picker({ b, reload, toast, mode = 'pick' }) {
     }
 
     // No affordable completion: explain whether it's the player list or the user's own picks
-    const fromScratch = cheapestCompletion(active, R.composition, R.extraOutfield, {}, R.maxPerTeam);
+    const fromScratch = cheapestCompletion(active, R.composition, R.extraOutfield, {}, maxPer);
     if (!fromScratch || fromScratch.cost > R.budget) {
       toast(`There aren't enough affordable players yet to build a squad under ${money(R.budget)}. Organisers are still adding players — check back soon.`, true);
     } else {
@@ -399,7 +400,7 @@ function Picker({ b, reload, toast, mode = 'pick' }) {
               </div>
             </div>
           )}
-          <p className="small muted">Squad of {R.squadSize}: 2 goalkeepers, at least 2 defenders, 2 midfielders and 2 forwards, plus 1 extra outfield player of any position. 7 start (keeper + 6 outfield), 2 on the bench. Max {R.maxPerTeam} from one level. Budget {money(R.budget)}. Tap a player to captain, substitute or transfer them.</p>
+          <p className="small muted">Squad of {R.squadSize}: 2 goalkeepers, at least 2 defenders, 2 midfielders and 2 forwards, plus 1 extra outfield player of any position. 7 start (keeper + 6 outfield), 2 on the bench. Max {maxPer} from one level{maxPer !== R.maxPerTeam && ' this gameweek'}. Budget {money(R.budget)}. Tap a player to captain, substitute or transfer them.</p>
         </ClickSpark>
 
         {mode === 'transfers' && <div className="card flush">
@@ -482,7 +483,7 @@ function Landing({ b }) {
           <h3>How it works</h3>
           <ul style={{ margin: 0, paddingLeft: 18, color: '#cbd5e1' }}>
             <li>{money(b.rules.budget)} budget, squad of {b.rules.squadSize}</li><li>7-a-side: keeper + 2 DEF · 2 MID · 2 FWD</li><li>Bench: a keeper + any outfield player</li>
-            <li>Max {b.rules.maxPerTeam} players per level</li><li>Captain scores double</li><li>{b.rules.freeTransfers} free transfers per gameweek, unlimited for the final</li>
+            <li>Max {b.rules.maxPerTeam} players per level ({b.rules.maxPerTeamByGw?.[4] ?? b.rules.maxPerTeam} for the final)</li><li>Captain scores double</li><li>{b.rules.freeTransfers} free transfers per gameweek, unlimited for the final</li>
           </ul>
           <p style={{ marginTop: 12 }}><Link to="/fantasy/rules" style={{ color: 'var(--gold)' }}>Full rules & scoring →</Link></p>
         </div>
@@ -1017,7 +1018,7 @@ export function Rules() {
           <ul>
             <li>Pick <b>{R.squadSize} players</b> from the male football teams: 2 goalkeepers, 2 defenders, 2 midfielders, 2 forwards.</li>
             <li>Your budget is <b>{money(R.budget)}</b>. Prices are set by the organisers and don’t change.</li>
-            <li>Max <b>{R.maxPerTeam}</b> players from any one level.</li>
+            <li>Max <b>{R.maxPerTeam}</b> players from any one level, or <b>{R.maxPerTeamByGw?.[4] ?? R.maxPerTeam}</b> for the final, when only two levels play.</li>
             <li>Your squad has <b>2 goalkeepers, at least 2 defenders, 2 midfielders and 2 forwards, plus 1 extra outfield player</b> of any position.</li>
             <li>7 start (1 goalkeeper + 6 outfield, matching the 7-a-side format) — a 2-2-2 by default. 2 sit on the bench: a goalkeeper and an outfield player.</li>
             <li>Your starting seven must include <b>at least 1 goalkeeper, 1 defender, 1 midfielder and 1 forward</b> — you can’t bench both players in a position.</li>

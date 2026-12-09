@@ -131,7 +131,7 @@ async function saveSquad(userId, teamName, picks) {
   if (!gws.next) return { error: 'There are no more gameweeks to pick a team for.' };
   const players = new Map((await allPlayers()).map((p) => [p.id, p]));
   picks = picks.map((p) => ({ player_id: +p.player_id, slot: +p.slot, is_captain: !!p.is_captain, is_vice: !!p.is_vice }));
-  const v = validateSquad(picks, players);
+  const v = validateSquad(picks, players, gws.next.sort);
   if (!v.ok) return { error: v.error };
 
   const prev = await picksAt(userId, gws.next.sort - 1);

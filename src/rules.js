@@ -7,6 +7,7 @@ const RULES = {
   composition: { GK: 2, DEF: 2, MID: 2, FWD: 2 }, // minimum per position (exactly 2 GKs)
   extraOutfield: 1,                                // plus 1 outfield player of any position
   maxPerTeam: 3,
+  maxPerTeamByGw: { 4: 5 },    // the final: only two classes play, so up to 5 from one (5 + 4 = a full squad)
   freeTransfers: 2,            // per gameweek, after your first gameweek
   hitCost: 4,                  // points per extra transfer
   unlimitedTransferGws: [4],   // gameweek numbers with free unlimited transfers (4 = the final)
@@ -64,8 +65,9 @@ function playerPoints(stat, position, conceded) {
  * players: Map(id -> { id, position, team_id, price, active })
  * Returns { ok, error, cost }.
  */
-function validateSquad(picks, players) {
+function validateSquad(picks, players, gwSort) {
   const fail = (error) => ({ ok: false, error });
+  const maxPerTeam = maxPerTeamFor(gwSort);
   if (!Array.isArray(picks) || picks.length !== RULES.squadSize) return fail(`Pick exactly ${RULES.squadSize} players.`);
   const slots = new Set(picks.map((p) => p.slot));
   const ids = new Set(picks.map((p) => p.player_id));
@@ -90,7 +92,7 @@ function validateSquad(picks, players) {
   for (const pos of ['DEF', 'MID', 'FWD']) {
     if (count[pos] < RULES.composition[pos]) return fail(`You need at least ${RULES.composition[pos]} ${pos}s.`);
   }
-  if (Object.values(perTeam).some((n) => n > RULES.maxPerTeam)) return fail(`Max ${RULES.maxPerTeam} players from one team.`);
+  if (Object.values(perTeam).some((n) => n > maxPerTeam)) return fail(`Max ${maxPerTeam} players from one team.`);
 
   const started = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
   for (const pick of picks) if (RULES.starterSlots.includes(pick.slot)) started[players.get(pick.player_id).position]++;
@@ -155,10 +157,15 @@ function countTransfers(oldIds, newIds) {
   return newIds.filter((id) => !old.has(id)).length;
 }
 
+/** Most players allowed from one class for gameweek number `gwSort`. */
+function maxPerTeamFor(gwSort) {
+  return RULES.maxPerTeamByGw[gwSort] ?? RULES.maxPerTeam;
+}
+
 /** Points deducted for `transfers` made for gameweek number `gwSort`. */
 function transferHit(transfers, gwSort) {
   if (RULES.unlimitedTransferGws.includes(gwSort)) return 0;
   return Math.max(0, transfers - RULES.freeTransfers) * RULES.hitCost;
 }
 
-module.exports = { RULES, POINTS, playerPoints, validateSquad, scoreSquad, countTransfers, transferHit };
+module.exports = { RULES, POINTS, playerPoints, validateSquad, scoreSquad, countTransfers, transferHit, maxPerTeamFor };

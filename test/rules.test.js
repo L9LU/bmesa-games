@@ -73,6 +73,8 @@ test('over budget and team limit fail', () => {
   const s2 = squad();
   for (const id of [3, 5, 6, 7]) s2.players.get(id).team_id = 9;
   assert.match(validateSquad(s2.picks, s2.players).error, /Max 3/);
+  assert.match(validateSquad(s2.picks, s2.players, 3).error, /Max 3/);
+  assert.ok(!/Max/.test(validateSquad(s2.picks, s2.players, 4).error || '')); // the final allows up to 5
 });
 
 test('captain doubles, auto-sub and vice fallback', () => {
