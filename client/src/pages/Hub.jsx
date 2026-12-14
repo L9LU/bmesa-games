@@ -154,7 +154,7 @@ function Landing({ hub, headline, first, started, live, upcoming }) {
               delay={35} duration={0.9} textAlign="left" />
           </div>
         </div>
-        <p>4–11 December · {hub.events.length} events · Football at Staff School, indoor games and esports at the BME Year 5 class.</p>
+        <p>4–15 December · {hub.events.length} events · Football at Staff School, indoor games and esports at the BME Year 5 class.</p>
         {!started && first && <Countdown to={first} />}
         <div className="row" style={{ marginTop: 16 }}>
           <Link className="btn gold" to="/fantasy">Play fantasy football</Link>

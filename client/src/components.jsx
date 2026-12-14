@@ -83,7 +83,7 @@ export function Layout() {
       </header>
       <main className="wrap"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
       <BottomNav pathname={pathname} isStaff={isStaff} />
-      <footer className="wrap foot">BMESA Games · Biomedical Engineering Department · 4–11 December 2026 · All times West Africa Time (WAT)</footer>
+      <footer className="wrap foot">BMESA Games · Biomedical Engineering Department · 4–15 December 2026 · All times West Africa Time (WAT)</footer>
     </>
   );
 }

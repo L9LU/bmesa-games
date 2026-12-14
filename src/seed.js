@@ -51,7 +51,7 @@ const GAMEWEEKS = [
   { name: 'Gameweek 1', deadline: at('04', '13:00') },
   { name: 'Gameweek 2', deadline: at('07', '15:00') },
   { name: 'Gameweek 3', deadline: at('08', '15:00') },
-  { name: 'Gameweek 4', deadline: at('11', '13:00') },
+  { name: 'Gameweek 4', deadline: at('15', '11:00') },
 ];
 
 // [event slug, round, day, start, home, away, gameweek index (male football only), venue override]
@@ -83,8 +83,8 @@ const FIXTURES = [
   ['mortal-kombat', 'Knockout', 5, at('10', '14:30'), '*', null],
   ['efootball', 'Knockout', 5, at('10', '15:00'), '*', null],
   ['codm', 'One for all', 5, at('10', '15:00'), '*', null],
-  ['female-football', 'Final', 6, at('11', '14:00'), 'Angels', 'Ravens'],
-  ['male-football', 'Final', 6, at('11', '15:00'), '~1st in table', '~2nd in table', 3],
+  ['female-football', 'Final', 6, at('15', '12:00'), 'Angels', 'Ravens'],
+  ['male-football', 'Final', 6, at('15', '12:45'), '~1st in table', '~2nd in table', 3],
 ];
 
 async function seedBase(q = db.query) {

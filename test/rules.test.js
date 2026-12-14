@@ -148,7 +148,7 @@ test('migration moves saved 8-player squads to the 9-slot layout once', async ()
     ALTER TABLE events ADD COLUMN id SERIAL, ADD COLUMN format TEXT, ADD COLUMN name TEXT, ADD COLUMN category TEXT, ADD COLUMN awards TEXT, ADD COLUMN venue TEXT, ADD COLUMN sort INT;
     ALTER TABLE events ADD COLUMN notes TEXT;
     CREATE TABLE teams (id INT, name TEXT, short TEXT);
-    CREATE TABLE gameweeks (id INT, sort INT);
+    CREATE TABLE gameweeks (id INT, sort INT, deadline TIMESTAMPTZ);
     CREATE TABLE players (id SERIAL, team_id INT, active BOOLEAN DEFAULT true);
     CREATE TABLE placements (event_id INT, position INT, team_id INT);
     CREATE TABLE disqualifications (event_id INT, team_id INT, note TEXT, PRIMARY KEY (event_id, team_id));

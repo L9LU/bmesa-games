@@ -127,6 +127,18 @@ Chairman, BMESA Games Planning Committee`;
       await q(`INSERT INTO announcements (title, body) SELECT $1::text, $2::text WHERE NOT EXISTS (SELECT 1 FROM announcements WHERE title = $1::text)`, [title, body]);
     },
   },
+  {
+    name: '2026-12-14-football-finals-moved-to-15-dec',
+    // Both football finals moved from Fri 11 Dec to Tue 15 Dec: women 12:00, men 12:45 (WAT).
+    // The fantasy deadline follows: 1 hour before the first kick-off, so squads reopen until 11:00.
+    async up(q) {
+      for (const [slug, start] of [['female-football', '2026-12-15T12:00:00+01:00'], ['male-football', '2026-12-15T12:45:00+01:00']]) {
+        await q(`UPDATE fixtures SET starts_at = $2 WHERE event_id = (SELECT id FROM events WHERE slug = $1)
+                   AND round = 'Final' AND status = 'scheduled' AND home_score IS NULL`, [slug, start]);
+      }
+      await q('UPDATE gameweeks SET deadline = $1 WHERE sort = 4', ['2026-12-15T11:00:00+01:00']);
+    },
+  },
 ];
 
 /** q: query function (text, params) => result, already inside a transaction/lock. */
