@@ -139,6 +139,20 @@ Chairman, BMESA Games Planning Committee`;
       await q('UPDATE gameweeks SET deadline = $1 WHERE sort = 4', ['2026-12-15T11:00:00+01:00']);
     },
   },
+  {
+    name: '2026-12-14-finals-update-post',
+    // Updates feed post about the new final times (organisers can delete it in Admin)
+    async up(q) {
+      const title = 'Football finals: Tuesday 15 December';
+      const body = `Both football finals will now be played on Tuesday 15 December at the UNILAG Staff School pitch.
+
+• Female final: Ravens vs Angels, 12:00 pm
+• Male final: Year 5 vs Year 4, 12:45 pm
+
+Fantasy managers: squads are open again until 11:00 am on Tuesday. Transfers are free and unlimited for the final, and you can pick up to 5 players from one class.`;
+      await q(`INSERT INTO announcements (title, body) SELECT $1::text, $2::text WHERE NOT EXISTS (SELECT 1 FROM announcements WHERE title = $1::text)`, [title, body]);
+    },
+  },
 ];
 
 /** q: query function (text, params) => result, already inside a transaction/lock. */
